@@ -38,7 +38,7 @@ export default page({
         <tr><td>Which sounds you know, what you’ve read, words to warm up with, your child’s stickers, and your reading settings</td><td>Your phone</td><td>You</td><td>Until you choose “Start over”</td></tr>
         <tr><td>A backup file, if you save one to move phones</td><td>Wherever you save it. It includes your child’s name and your progress, but not recordings.</td><td>Whoever has the file</td><td>Until you delete it</td></tr>
         <tr><td>A bedtime reminder, if you add one</td><td>Your phone’s calendar (no names are in it)</td><td>You, and your calendar provider</td><td>Until you delete it</td></tr>
-        <tr><td>Your voice while you practise</td><td>Your browser’s speech service listens and turns it into text (see the note below). Hearth doesn’t record or keep it.</td><td>Hearth: nobody. The browser company: see their policy.</td><td>Hearth keeps nothing</td></tr>
+        <tr><td>Your voice while you practise</td><td>With private listening: turned into words on your phone, and never sent anywhere. Without it, and only if you say yes: your browser’s speech service (see the note below). Hearth doesn’t record or keep it either way.</td><td>Private listening: nobody. The browser’s service: the company that makes your browser (see their policy).</td><td>Hearth keeps nothing</td></tr>
         <tr><td>Recordings you make for your child</td><td>Your phone</td><td>You</td><td>Until you delete them or start over</td></tr>
         <tr><td>Stories written for you</td><td>Your phone. To write one, your step and your child’s interests (never names) go to our story writer, which uses an AI model from Anthropic.</td><td>You</td><td>We don’t keep them on our side</td></tr>
         <tr><td>Feedback you choose to send</td><td>Wherever you send it: your email, a message app, or a copy you paste somewhere</td><td>The person you send it to</td><td>As long as they keep it</td></tr>
@@ -50,10 +50,12 @@ export default page({
 
 <section class="band paper" aria-labelledby="protoTitle">
   <div class="wrap split top">
-    <div class="stack"><span class="eyebrow">About this test version</span><h2 id="protoTitle">One thing we want to be upfront about.</h2></div>
+    <div class="stack"><span class="eyebrow">Listening</span><h2 id="protoTitle">How Hearth hears you, and where your voice goes.</h2></div>
     <div class="stack prose">
-      <p>Right now, Hearth runs in your web browser and uses the browser’s own speech service to follow your reading. In some browsers, that means the sound of your voice goes to the company that makes the browser (Google for Chrome, Apple for Safari). Hearth tells you this before you turn the microphone on, and again in Settings. If you’d rather it didn’t, tap mode works without listening at all.</p>
-      <p>Before any family uses Hearth in a pilot, we’ll replace this with speech recognition that runs on the phone itself, so your voice never leaves it.</p>
+      <p><b>Private listening.</b> Some browsers, starting with Google Chrome, can now turn speech into words on the phone itself, after a one-time download of a speech pack. Hearth checks what your phone can do. When private listening is ready, Hearth uses only that, and the sound of your voice never leaves your phone. If the speech pack goes missing, Hearth switches to tapping and tells you. It never moves to an online service by itself.</p>
+      <p><b>When a phone can’t do that yet</b> (Safari on iPhone, for example), Hearth asks first. If you say yes, your browser’s own speech service does the listening, and it may send the sound of your voice to the company that makes the browser (Apple for Safari, Google for Chrome). You can change your answer in Settings at any time. Or choose tap mode, and nothing listens at all.</p>
+      <p>Saying your child’s name out loud during setup only works with private listening. Otherwise you type it, so a child’s name is never sent to a speech service.</p>
+      <p>We’re working on private listening for every phone, including iPhone, before the first pilot starts.</p>
       <p>This website doesn’t use cookies or analytics. The app saves its progress only on your device, and “Start over” in Settings deletes all of it.</p>
       <p>This page is a plain summary of our promises. We’ll publish a full privacy policy and our data agreements with programs before the first pilot starts. If you have any questions, write to us at <a href="mailto:${SITE.contact}">${SITE.contact}</a>.</p>
       <p class="small muted">Last updated November 2026.</p>

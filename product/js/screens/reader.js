@@ -7,7 +7,7 @@
 import { h, icon, sayButton, fmt, toast } from '../ui.js';
 import { t, getLang } from '../i18n.js';
 import { getState, update, storyRecord, saveRecording, getRecording } from '../store.js';
-import { speak, sayWord, readAloud, stopSpeaking, createRecognizer, createSimulatedReader, recognitionAvailable } from '../voice.js';
+import { speak, sayWord, readAloud, stopSpeaking, createRecognizer, createSimulatedReader, listeningWay, listeningStatus } from '../voice.js';
 import { renderScene } from '../art.js';
 import { findStory, prepare, watchWords, storyWordCount, getLexicon } from '../stories.js';
 import { PageTracker, spokenTokens } from '../../engine/tracker.js';
@@ -22,6 +22,20 @@ import { stickerPicker, milestoneCard, newMilestone } from '../keepsakes.js';
 
 let lastSession = null;   // handed to the finish screen
 
+// Say a thing once per visit, not on every page or story.
+const told = new Set();
+function tellOnce(msg) { if (told.has(msg)) return; told.add(msg); setTimeout(() => toast(msg, 5600), 500); }
+
+/** The story's words, so on-phone listening can listen out for them. Names get a stronger nudge. */
+function storyPhrases(P) {
+  const seen = new Map();
+  for (const page of P.pages) for (const w of page.words) {
+    const text = String(w.text || '').replace(/[^\p{L}\p{M}'’-]/gu, '');
+    if (text && !seen.has(text.toLowerCase())) seen.set(text.toLowerCase(), { text, boost: w.lenient ? 2.5 : 1 });
+  }
+  return [...seen.values()].slice(0, 150);
+}
+
 export function render(root, { id, mode }) {
   const st = getState();
   const story = findStory(id);
@@ -32,7 +46,10 @@ export function render(root, { id, mode }) {
   if (mode === 'listen') return renderListen(root, P);
   if (story_mode) root.classList.add('bedtime');
 
-  const micMode = st.settings.mic === 'voice' && !recognitionAvailable() ? 'tap' : st.settings.mic;
+  // Voice only when this phone can listen privately, or the parent has said yes to the browser's service.
+  const way = st.settings.mic === 'voice' ? listeningWay(st.settings) : null;
+  const micMode = st.settings.mic === 'voice' && !way ? 'tap' : st.settings.mic;
+  if (st.settings.mic === 'voice' && !way) tellOnce(/^download/.test(listeningStatus() || '') ? t('listen_getting_ready') : t('listen_tap_for_now'));
   const results = P.pages.map(() => null);
   const seenToday = new Set();
   const started = Date.now();
@@ -43,6 +60,8 @@ export function render(root, { id, mode }) {
   // ---- persistent voice recogniser (offset per page) ----
   if (micMode === 'voice') {
     rec = createRecognizer({
+      local: way === 'local',
+      phrases: storyPhrases(P),
       onText: (fin, interim) => {
         const toks = spokenTokens(`${fin} ${interim}`);
         lastTokens = toks.length;
@@ -52,10 +71,15 @@ export function render(root, { id, mode }) {
       onState: s => { listening = s === 'listening'; if (tracker) tracker.listening = listening; paintMic(); },
       // Voice blocked or unavailable here (for example, some home-screen apps on iPhone):
       // switch this phone to tap mode and say so, instead of leaving the parent stuck.
-      onError: () => {
+      onError: err => {
         listening = false;
-        update(s => { s.settings.mic = 'tap'; });
-        toast(t('voice_failed'), 5200);
+        if (err === 'local-unavailable') {
+          // The speech pack went missing: tap for now (or the browser's service, if the parent said yes to it).
+          toast(t('listen_lost'), 5200);
+        } else {
+          update(s => { s.settings.mic = 'tap'; });
+          toast(t('voice_failed'), 5200);
+        }
         setTimeout(() => go(current(), { replace: true }), 600);
       },
     });

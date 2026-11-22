@@ -63,12 +63,14 @@ Set `HEARTH_CONTACT=you@yourdomain` (pilot form, footer email, and where tester 
 
 Everything is stored on the phone. Nothing is sent anywhere unless the family chooses to send it.
 
+**Private listening.** Where the browser can turn speech into words on the phone itself (Google Chrome, after a one-time speech-pack download), Hearth uses only that, listening out for the story's own words, and the parent's voice never leaves the phone. Where it can't yet (Safari on iPhone, for example), Hearth asks before using the browser's online speech service, or the parent taps words instead. Settings shows which one this phone uses.
+
 ## Installing the app
 
 Hearth installs like a native app straight from the web: no app store needed. Send people to **`/install`** (the website's "Get the app" button).
 
 - **Android (Chrome, Edge, Samsung Internet):** one tap on **Install Hearth**; it appears in the app drawer with its own icon, opens full screen, and has long-press shortcuts (Tonight's story, Stories, Your sky).
-- **iPhone and iPad:** Hearth shows Safari's three steps with pictures (Share, Add to Home Screen, Add). Installing before setting up matters on iPhone, because Safari and the home-screen app keep separate data. Apple's home-screen apps may not offer speech recognition; if voice is blocked, Hearth switches to tap mode and says so.
+- **iPhone and iPad:** Hearth shows Safari's three steps with pictures (Share, Add to Home Screen, Add). Installing before setting up matters on iPhone, because Safari and the home-screen app keep separate data. Apple's home-screen apps may not offer speech recognition; if voice is blocked, Hearth switches to tap mode and says so. (Private listening on iPhone is next on the list.)
 - **Inside Instagram, Facebook, TikTok and similar:** Hearth asks people to open the link in their phone's browser, with a Copy link button.
 - **Computers:** a QR code to install on the phone, or keep using it in the browser.
 
@@ -89,7 +91,9 @@ Send testers to **`/test`** (the tester guide at `/testers/`, unlisted and not i
 
 In the app, **Settings → Send feedback** (and **Tell us how it went** after story time) lets a tester tap a face, pick quick notes, record a voice message, or write. They see exactly what will be sent, then share it through their phone's share sheet, email, or copy. Nothing is sent automatically, and the child's name is never included; a practice summary (counts only) is added only if the tester switches it on. Every message carries the build number and device type, so reports can be matched to a build.
 
-Before testing with families who find reading hard, put a consent process in place (see the session guide), and know that in this prototype the browser's speech recognition may send audio to the browser maker. The app says so on the microphone screen before the microphone is allowed.
+After three nights of stories (and again at about ten), the app offers a **tester check-in**: five quick questions, one per screen, answered with a tap and readable aloud, in English and Spanish. It's sent the same way as feedback, with short answer codes (`[Q1=easy]`) for counting. Invitation links can carry a tester code (`/product/?install&tester=P03`) so answers can be matched without names. Everything for running a first round with about five parents (invitations, follow-ups, the questions, privacy rules) is in [`docs/testing/`](docs/testing/).
+
+Before testing with families who find reading hard, put a consent process in place (see the session guide).
 
 ## Deploy (Cloudflare or Vercel)
 
@@ -116,4 +120,4 @@ Details: [`docs/technical-architecture.md`](docs/technical-architecture.md), [`d
 
 ## Status
 
-Working prototype. No users yet. Next: a 12-week pilot with three partner programs (about 150 families), an Android app with on-device speech recognition, and the first Spanish stories.
+Working prototype. No users yet. Next: a 12-week pilot with three partner programs (about 150 families), private listening on every phone (including iPhone), and the first Spanish stories.

@@ -13,6 +13,7 @@ import { readableCount } from './sky.js';
 import { go, back } from '../router.js';
 import { installCard } from '../install-sheet.js';
 import { dueWords } from '../wordbank.js';
+import { checkinCard } from '../checkin.js';
 
 export function tabbar(active) {
   const tab = (id, ic, label, hash) => h(`button${active === id ? '.on' : ''}`, { say: label, onclick: () => { go(hash); } }, icon(ic), label);
@@ -84,6 +85,7 @@ export function render(root) {
       ),
     ),
     warmupCard(),
+    checkinCard(),
     h('div.mini-grid',
       h('button.mini.learning', { say: `${t('learning_now')}: ${info.key}`, onclick: () => { go('#/sky'); } },
         h('div.emo', info.pic || '⭐'),

@@ -5,7 +5,7 @@
 import { h, icon, toast } from './ui.js';
 import { t, getLang } from './i18n.js';
 import { getState } from './store.js';
-import { speak, stopSpeaking, recognitionAvailable } from './voice.js';
+import { speak, stopSpeaking, recognitionAvailable, listeningWay } from './voice.js';
 import { workingStep } from '../engine/learner.js';
 import { BUILD, FEEDBACK_TO } from './config.js';
 
@@ -47,23 +47,144 @@ export function composeFeedback({ face, chips = [], text = '', voice = false, su
   if (summary) lines.push(practiceSummary(st));
   lines.push('', '—',
     `App: Hearth ${BUILD.version} · build ${BUILD.build} (${BUILD.date})`,
-    `Screen: ${where || 'settings'} · Language: ${getLang()} · Follows by: ${st.settings.mic}${recognitionAvailable() ? '' : ' (no speech recognition in this browser)'}`,
-    `Device: ${deviceLabel()}`);
+    ...footer(where, st));
   return lines.join('\n').replace(/\n{3,}/g, '\n\n');
 }
+
+/** How Hearth follows this tester, in words the team can match to a problem. */
+export function listeningLabel(st = getState()) {
+  if (st.settings.mic !== 'voice') return st.settings.mic;
+  if (!recognitionAvailable()) return 'voice (no speech recognition in this browser, so tap)';
+  const way = listeningWay(st.settings);
+  return way === 'local' ? 'voice, private listening on the phone' : way === 'cloud' ? 'voice, browser speech service' : 'voice, not ready yet, so tap';
+}
+
+/** The lines at the bottom of every message: build, screen, language, device. Never names. */
+export function footer(where, st = getState()) {
+  const code = cleanCode(st.settings.testerCode);
+  return [
+    code ? `Tester: ${code}` : null,
+    `App: Hearth ${BUILD.version} · build ${BUILD.build} (${BUILD.date})`,
+    `Screen: ${where || 'settings'} · Language: ${getLang()} · Follows by: ${listeningLabel(st)}`,
+    `Device: ${deviceLabel()}`,
+  ].filter(Boolean);
+}
+
+/** Tester codes are short labels like P03, never names. */
+export const cleanCode = v => String(v || '').toUpperCase().replace(/[^A-Z0-9-]/g, '').slice(0, 8);
+
+/**
+ * A voice message, for testers who would rather talk than write.
+ * Returns { el, blob, stop, cleanup, file(name) }; el is null where the phone can't record.
+ */
+export function voiceRecorder({ onChange, label = t('fb_voice'), sub = t('fb_voice_sub') } = {}) {
+  const can = 'MediaRecorder' in window && !!navigator.mediaDevices?.getUserMedia;
+  const box = h('div.fb-voice');
+  let blob = null, recorder = null, timer = null, url = null;
+  function draw(state = blob ? 'done' : 'idle') {
+    box.innerHTML = '';
+    if (state === 'rec') {
+      box.append(h('button.btn.primary.fb-rec.live', { type: 'button', onclick: stop }, icon('record'), h('span.grow', t('fb_stop'))));
+      return;
+    }
+    if (state === 'done') {
+      if (url) URL.revokeObjectURL(url);
+      url = URL.createObjectURL(blob);
+      box.append(
+        h('div.fb-recorded', icon('check'), h('span', t('fb_recorded'))),
+        h('audio', { controls: true, src: url, preload: 'metadata' }),
+        h('button.btn.ghost', { type: 'button', onclick: start }, icon('record'), h('span.grow', t('fb_again'))),
+      );
+      return;
+    }
+    box.append(h('button.btn.ghost.fb-rec', { type: 'button', say: label, onclick: start }, icon('mic'), h('span.grow', label, h('span.sub', sub))));
+  }
+  async function start() {
+    stopSpeaking();
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const chunks = [];
+      recorder = new MediaRecorder(stream);
+      recorder.ondataavailable = e => e.data.size && chunks.push(e.data);
+      recorder.onstop = () => {
+        stream.getTracks().forEach(tr => tr.stop());
+        clearTimeout(timer);
+        if (chunks.length) blob = new Blob(chunks, { type: recorder?.mimeType || 'audio/webm' });
+        recorder = null;
+        draw();
+        onChange?.();
+      };
+      recorder.start();
+      timer = setTimeout(stop, MAX_VOICE_MS);
+      draw('rec');
+    } catch { toast(t('no_mic')); draw(); }
+  }
+  function stop() { try { if (recorder && recorder.state !== 'inactive') recorder.stop(); } catch { /* ignore */ } }
+  if (can) draw();
+  const ext = () => ((blob?.type || '').includes('mp4') ? 'm4a' : (blob?.type || '').includes('ogg') ? 'ogg' : 'webm');
+  return {
+    el: can ? box : null,
+    get blob() { return blob; },
+    get url() { return url || (blob && (url = URL.createObjectURL(blob))); },
+    stop,
+    cleanup() { stop(); if (url) URL.revokeObjectURL(url); },
+    file(name = 'hearth-feedback') { return blob && new File([blob], `${name}-${new Date().toISOString().slice(0, 10)}.${ext()}`, { type: blob.type || 'audio/webm' }); },
+  };
+}
+
+/**
+ * The send buttons: the phone's share sheet first, then email, or copy.
+ * compose() returns the exact text; nothing is sent until the person taps.
+ */
+export function sendButtons({ subject, compose, voice = null, fileName = 'hearth-feedback', hasContent = () => true, onDone }) {
+  const dl = h('div.fb-dl');
+  const offerVoiceDownload = () => {
+    if (!voice?.blob || dl.firstChild) return;
+    const f = voice.file(fileName);
+    dl.append(h('a.btn.ghost', { href: voice.url, download: f.name }, icon('record'), h('span.grow', t('fb_save_voice'))));
+  };
+  async function send() {
+    if (!hasContent()) { toast(t('fb_empty')); return; }
+    const text = `${compose()}\n\nTo: ${FEEDBACK_TO}`;
+    const file = voice?.file(fileName);
+    try {
+      if (file && navigator.canShare?.({ files: [file] })) { await navigator.share({ title: subject(), text, files: [file] }); return onDone?.(); }
+      if (navigator.share) { await navigator.share({ title: subject(), text }); if (file) offerVoiceDownload(); return onDone?.(); }
+    } catch (err) { if (err?.name === 'AbortError') return; }
+    email();
+  }
+  function email() {
+    if (!hasContent()) { toast(t('fb_empty')); return; }
+    if (voice?.blob) offerVoiceDownload();
+    location.href = `mailto:${FEEDBACK_TO}?subject=${encodeURIComponent(subject())}&body=${encodeURIComponent(compose() + (voice?.blob ? '\n\n(Please attach the voice message you saved.)' : ''))}`;
+    onDone?.();
+  }
+  async function copy(btn) {
+    if (!hasContent()) { toast(t('fb_empty')); return; }
+    try { await navigator.clipboard.writeText(`${compose()}\n\nTo: ${FEEDBACK_TO}`); btn.querySelector('.grow').textContent = t('fb_copied'); setTimeout(() => { btn.querySelector('.grow').textContent = t('fb_copy'); }, 1800); onDone?.(); }
+    catch { toast(t('fb_copy_failed')); }
+    if (voice?.blob) offerVoiceDownload();
+  }
+  const copyBtn = h('button.btn.ghost', { type: 'button', onclick: () => copy(copyBtn) }, h('span.grow', t('fb_copy')));
+  return [
+    h('button.btn.primary.fb-send', { type: 'button', onclick: send }, h('span.grow', t('fb_send')), icon('next')),
+    h('div.fb-row', h('button.btn.ghost', { type: 'button', onclick: email }, h('span.grow', t('fb_email'))), copyBtn),
+    dl,
+  ];
+}
+
 
 export function openFeedback({ where = '' } = {}) {
   stopSpeaking();
   const st = getState();
   const sel = { face: null, chips: new Set(), summary: false };
-  let voiceBlob = null, recorder = null, recTimer = null, voiceUrl = null;
 
-  const close = () => { stopVoice(); stopSpeaking(); if (voiceUrl) URL.revokeObjectURL(voiceUrl); back.remove(); document.removeEventListener('keydown', onKey); };
+  const close = () => { voice.cleanup(); stopSpeaking(); back.remove(); document.removeEventListener('keydown', onKey); };
   const onKey = e => { if (e.key === 'Escape') close(); };
   document.addEventListener('keydown', onKey);
 
   const faces = h('div.fb-faces', { role: 'group', 'aria-label': t('fb_title') }, FACES.map(([id, emo]) =>
-    h('button.fb-face', { type: 'button', 'aria-pressed': 'false', say: t(`fb_${id}`), 'data-face': id, onclick: e => {
+    h('button.fb-face', { type: 'button', 'aria-pressed': 'false', say: t(`fb_${id}`), 'data-face': id, onclick: () => {
       sel.face = sel.face === id ? null : id;
       [...faces.children].forEach(b => b.setAttribute('aria-pressed', String(b.dataset.face === sel.face)));
       refresh();
@@ -76,50 +197,7 @@ export function openFeedback({ where = '' } = {}) {
     refresh();
   } }, t(`fb_c_${id}`))));
 
-  // voice message, for testers who would rather talk than write
-  const canRecord = 'MediaRecorder' in window && !!navigator.mediaDevices?.getUserMedia;
-  const voiceBox = h('div.fb-voice');
-  function drawVoice(state = voiceBlob ? 'done' : 'idle') {
-    voiceBox.innerHTML = '';
-    if (state === 'rec') {
-      voiceBox.append(h('button.btn.primary.fb-rec.live', { type: 'button', onclick: stopVoice }, icon('record'), h('span.grow', t('fb_stop'))));
-      return;
-    }
-    if (state === 'done') {
-      voiceUrl && URL.revokeObjectURL(voiceUrl);
-      voiceUrl = URL.createObjectURL(voiceBlob);
-      voiceBox.append(
-        h('div.fb-recorded', icon('check'), h('span', t('fb_recorded'))),
-        h('audio', { controls: true, src: voiceUrl, preload: 'metadata' }),
-        h('button.btn.ghost', { type: 'button', onclick: startVoice }, icon('record'), h('span.grow', t('fb_again'))),
-      );
-      return;
-    }
-    voiceBox.append(h('button.btn.ghost.fb-rec', { type: 'button', say: t('fb_voice'), onclick: startVoice }, icon('mic'), h('span.grow', t('fb_voice'), h('span.sub', t('fb_voice_sub')))));
-  }
-  async function startVoice() {
-    stopSpeaking();
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      const chunks = [];
-      recorder = new MediaRecorder(stream);
-      recorder.ondataavailable = e => e.data.size && chunks.push(e.data);
-      recorder.onstop = () => {
-        stream.getTracks().forEach(tr => tr.stop());
-        clearTimeout(recTimer);
-        if (chunks.length) voiceBlob = new Blob(chunks, { type: recorder?.mimeType || 'audio/webm' });
-        recorder = null;
-        drawVoice();
-        refresh();
-      };
-      recorder.start();
-      recTimer = setTimeout(stopVoice, MAX_VOICE_MS);
-      drawVoice('rec');
-    } catch { toast(t('no_mic')); drawVoice(); }
-  }
-  function stopVoice() { try { if (recorder && recorder.state !== 'inactive') recorder.stop(); } catch { /* ignore */ } }
-  if (canRecord) drawVoice();
-
+  const voice = voiceRecorder({ onChange: () => refresh() });
   const more = h('textarea.fb-text', { rows: 3, maxlength: 4000, placeholder: t('fb_more'), 'aria-label': t('fb_more'), oninput: () => refresh() });
   const sumToggle = h('button.toggle', { type: 'button', role: 'switch', 'aria-checked': 'false', 'aria-label': t('fb_summary'), onclick: () => {
     sel.summary = !sel.summary;
@@ -130,48 +208,10 @@ export function openFeedback({ where = '' } = {}) {
   const preview = h('textarea.fb-preview', { readonly: true, rows: 8, 'aria-label': t('fb_preview') });
   const thanks = h('p.fb-thanks', { hidden: true }, t('fb_thanks'));
 
-  const current = () => ({ face: sel.face, chips: [...sel.chips], text: more.value, voice: !!voiceBlob, summary: sel.summary, where });
-  const hasContent = () => !!(sel.face || sel.chips.size || more.value.trim() || voiceBlob);
+  const current = () => ({ face: sel.face, chips: [...sel.chips], text: more.value, voice: !!voice.blob, summary: sel.summary, where });
+  const hasContent = () => !!(sel.face || sel.chips.size || more.value.trim() || voice.blob);
   function refresh() { preview.value = composeFeedback(current(), st); }
 
-  const ext = () => ((voiceBlob?.type || '').includes('mp4') ? 'm4a' : (voiceBlob?.type || '').includes('ogg') ? 'ogg' : 'webm');
-  const voiceFile = () => voiceBlob && new File([voiceBlob], `hearth-feedback-${new Date().toISOString().slice(0, 10)}.${ext()}`, { type: voiceBlob.type || 'audio/webm' });
-  const subject = () => `Hearth feedback${sel.face ? ` (${t(`fb_${sel.face}`)})` : ''}`;
-  const done = () => { thanks.hidden = false; speak(t('fb_thanks')); };
-
-  async function send() {
-    if (!hasContent()) { toast(t('fb_empty')); return; }
-    const text = composeFeedback(current(), st);
-    const file = voiceFile();
-    const withTo = `${text}\n\nTo: ${FEEDBACK_TO}`;
-    try {
-      if (file && navigator.canShare?.({ files: [file] })) { await navigator.share({ title: subject(), text: withTo, files: [file] }); return done(); }
-      if (navigator.share) { await navigator.share({ title: subject(), text: withTo }); if (file) offerVoiceDownload(); return done(); }
-    } catch (err) { if (err?.name === 'AbortError') return; }
-    email();
-  }
-  function email() {
-    if (!hasContent()) { toast(t('fb_empty')); return; }
-    const text = composeFeedback(current(), st);
-    if (voiceBlob) offerVoiceDownload();
-    location.href = `mailto:${FEEDBACK_TO}?subject=${encodeURIComponent(subject())}&body=${encodeURIComponent(text + (voiceBlob ? '\n\n(Please attach the voice message you saved.)' : ''))}`;
-    done();
-  }
-  async function copy(btn) {
-    if (!hasContent()) { toast(t('fb_empty')); return; }
-    const text = composeFeedback(current(), st);
-    try { await navigator.clipboard.writeText(`${text}\n\nTo: ${FEEDBACK_TO}`); btn.querySelector('.grow').textContent = t('fb_copied'); setTimeout(() => { btn.querySelector('.grow').textContent = t('fb_copy'); }, 1800); }
-    catch { preview.select(); }
-    if (voiceBlob) offerVoiceDownload();
-  }
-  const dl = h('div.fb-dl');
-  function offerVoiceDownload() {
-    if (!voiceBlob || dl.firstChild) return;
-    const f = voiceFile();
-    dl.append(h('a.btn.ghost', { href: voiceUrl || URL.createObjectURL(voiceBlob), download: f.name }, icon('record'), h('span.grow', t('fb_save_voice'))));
-  }
-
-  const copyBtn = h('button.btn.ghost', { type: 'button', onclick: () => copy(copyBtn) }, h('span.grow', t('fb_copy')));
   const back = h('div.sheet-backdrop', { onclick: e => { if (e.target === back) close(); } },
     h('div.sheet.fb-sheet', { role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'fbTitle' },
       h('div.grab'),
@@ -180,13 +220,16 @@ export function openFeedback({ where = '' } = {}) {
         h('button.icon-btn', { type: 'button', 'aria-label': t('close'), onclick: close }, icon('close'))),
       faces,
       chips,
-      canRecord ? voiceBox : null,
+      voice.el,
       more,
       h('div.set-row.fb-sum', h('div.txt', t('fb_summary'), h('small', t('fb_summary_sub'))), sumToggle),
       h('details.fb-details', h('summary', t('fb_preview')), preview),
-      h('button.btn.primary.fb-send', { type: 'button', onclick: send }, h('span.grow', t('fb_send')), icon('next')),
-      h('div.fb-row', h('button.btn.ghost', { type: 'button', onclick: email }, h('span.grow', t('fb_email'))), copyBtn),
-      dl,
+      ...sendButtons({
+        subject: () => `Hearth feedback${sel.face ? ` (${t(`fb_${sel.face}`)})` : ''}`,
+        compose: () => composeFeedback(current(), st),
+        voice, hasContent,
+        onDone: () => { thanks.hidden = false; speak(t('fb_thanks')); },
+      }),
       thanks,
       h('p.note', t('fb_note'), ' ', FEEDBACK_TO),
       h('p.fb-build', `${t('test_version')} · ${BUILD.version} · ${BUILD.build}`),

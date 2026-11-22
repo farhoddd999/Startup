@@ -15,11 +15,13 @@ export function defaultState() {
       look: { childSkin: 2, childHair: 'puffs', childHairColor: 0, grownupSkin: 2, grownupHair: 'bun', grownupHairColor: 0 },
     },
     learner: createLearner(0),
-    settings: { mic: 'voice', whisperHints: false, narrate: true, program: '', share: false },
+    settings: { mic: 'voice', voiceService: false, whisperHints: false, narrate: true, program: '', share: false, testerCode: '' },
     stories: {},           // id → {practiced, readTogether, lastAt, recorded}
     generated: [],         // stories written by the story engine
     history: [],           // [{at, id, mode, words, q:{fluent,effortful,helped,skipped}, readable}]
     stats: { nights: 0, wordsAloud: 0, practiceMs: 0 },
+    checkins: [],          // tester check-ins answered: [{at, nights}]
+    checkinSnooze: 0,      // "not now": ask again from this many nights
     tonight: null,
   };
 }
@@ -48,6 +50,10 @@ function merge(base, saved) {
   if (!Array.isArray(out.history)) out.history = [];
   if (!Array.isArray(out.generated)) out.generated = [];
   if (!Array.isArray(out.family.interests)) out.family.interests = [];
+  if (!Array.isArray(out.checkins)) out.checkins = [];
+  // Families who chose "use my voice" before private listening existed were told the
+  // browser's speech service does the listening, and said yes. Keep that choice.
+  if (saved.onboarded && saved.settings?.mic === 'voice' && saved.settings.voiceService === undefined) out.settings.voiceService = true;
   return out;
 }
 

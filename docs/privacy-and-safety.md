@@ -23,9 +23,18 @@ Hearth's users are adults who have often hidden their reading difficulty for yea
 | Program summary (if consented) | Hearth server | Program staff for that program | Duration of contract + 1 year, then deleted |
 | Program code | Phone, server | Program | Contract |
 
-**Prototype note:** the prototype uses the browser's speech recognition, which in some browsers sends audio to the browser maker. The app says so on the microphone screen during setup (spoken and on screen, before the microphone is allowed) and again in Settings. The production app replaces it with on-device recognition before any pilot with real families.
+**Listening in the prototype:** Hearth uses **private listening** wherever the browser can do it: the Web Speech API's on-device mode (`processLocally`), where the browser downloads a speech pack once and audio never leaves the phone. Google Chrome supports this; Hearth asks the browser at start-up (`SpeechRecognition.available`), offers the one-time download (`SpeechRecognition.install`), and passes the story's words as phrases to listen for. Rules:
 
-**Tester feedback:** the prototype has no server and no analytics. Feedback is composed on the phone and shown in full before the tester shares it through their own share sheet, email or copy/paste. It contains what the tester chose (a face, quick notes, free text, an optional voice message), the build number, the browser and platform, and, only if switched on, a practice summary of counts (sessions, words read, hints, current step). It never includes the child's name or the parent's story recordings.
+- With private listening ready, Hearth only listens on the device. If the pack goes missing, it switches to tapping and says so; it never moves to an online service by itself.
+- Where private listening isn't possible (Safari on iPhone, Firefox, other Chromium builds), the browser's online speech service is used **only after the parent says yes** on the microphone screen, with the notice above the button (spoken and on screen). The choice can be changed in Settings. Families who chose voice before this existed, under the earlier notice, keep their choice.
+- The child's name can only be said aloud during setup with private listening; otherwise it's typed.
+- Hearth asks the availability question only in Google Chrome: in other builds of the same engine, the question exists without the service, and asking can crash the page. A crash guard stops it asking again on the same browser version.
+
+Still to do before a pilot: private listening on every phone, including iPhone (an on-device engine such as Vosk with a small model, limited to the page's words).
+
+**Tester feedback:** the prototype has no server and no analytics. Feedback is composed on the phone and shown in full before the tester shares it through their own share sheet, email or copy/paste. It contains what the tester chose (a face, quick notes, free text, an optional voice message), the build number, the browser and platform, how Hearth was listening (private, browser service, or tap), the tester code if one was given (a label like P03, never a name), and, only if switched on, a practice summary of counts (sessions, words read, hints, current step). It never includes the child's name or the parent's story recordings.
+
+**Tester check-in:** after 3 and about 10 nights, the app offers five tap-to-answer questions (ease of use, confidence reading aloud after practising, the child's enjoyment, whether they'll keep using it, one thing to change). It's sent the same way as feedback, only when the tester chooses, and the app adds no names. The questions and the plan for the first round are in [`testing/`](testing/).
 
 ## Regulatory map (to confirm with counsel)
 
@@ -46,7 +55,8 @@ Hearth's users are adults who have often hidden their reading difficulty for yea
 
 ## Security basics (pre-pilot checklist)
 
-- [ ] On-device speech recognition; remove the browser recognizer from production builds
+- [x] On-device speech recognition where the browser supports it (private listening), with the browser's online service only after a clear yes
+- [ ] On-device recognition on every phone, including iPhone; then remove the online recognizer from production builds
 - [ ] Encrypted local storage for the learner model and recordings
 - [ ] Partner dashboard behind SSO / magic links; role-based access per program
 - [ ] Program summaries encrypted at rest; data processing agreement with every partner

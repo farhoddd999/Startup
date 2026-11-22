@@ -5,7 +5,7 @@ import { setLang, t } from './i18n.js';
 import { getState, update, reset, subscribe } from './store.js';
 import { setLexicon } from './stories.js';
 import { enableHoldToHear, enablePressFeedback, h } from './ui.js';
-import { stopSpeaking } from './voice.js';
+import { stopSpeaking, checkListening, listeningStatus } from './voice.js';
 import * as onboarding from './screens/onboarding.js';
 import * as home from './screens/home.js';
 import * as reader from './screens/reader.js';
@@ -15,7 +15,7 @@ import * as settings from './screens/settings.js';
 import * as warmup from './screens/warmup.js';
 import { demoFamily } from './demo.js';
 import { go, current, onRoute, isFramed } from './router.js';
-import { openFeedback } from './feedback.js';
+import { openFeedback, cleanCode } from './feedback.js';
 import { BUILD } from './config.js';
 import { isStandalone } from './install.js';
 import { openInstall } from './install-sheet.js';
@@ -109,7 +109,14 @@ function renderRail() {
       h('h3', 'How Hearth follows you'),
       h('div.row',
         ...[['voice', 'My voice'], ['demo', 'Demo reader'], ['tap', 'Tap']].map(([id, label]) =>
-          h(`button.chip${st.settings.mic === id ? '.on' : ''}`, { onclick: () => { update(s => { s.settings.mic = id; }); renderRail(); route(); } }, label)),
+          h(`button.chip${st.settings.mic === id ? '.on' : ''}`, { onclick: () => {
+            // Same rule as on the phone: the browser's online service listens only after a yes.
+            if (id === 'voice' && listeningStatus() !== 'on' && !getState().settings.voiceService) {
+              if (!confirm(t('mic_privacy'))) return;
+              update(s => { s.settings.voiceService = true; });
+            }
+            update(s => { s.settings.mic = id; }); renderRail(); route();
+          } }, label)),
       ),
       h('p', { style: { marginTop: '10px', fontSize: '14px' } }, 'No microphone, or showing Hearth to a room? The demo reader pretends to be a parent reading, pauses and all, so you can watch the help appear.'),
     ),
@@ -136,8 +143,14 @@ async function boot() {
   applyComfort(st);
   enableHoldToHear(document);
   enablePressFeedback(document);
+  // Ask the phone whether it can listen privately while the word list loads.
+  const listening = Promise.race([checkListening(), new Promise(r => setTimeout(r, 1500))]);
   const res = await fetch('./data/lexicon.json');
   setLexicon(new Lexicon(await res.json()));
+  await listening;
+  // An invitation link can carry a tester code (like ?tester=P03), so check-ins can be matched without names.
+  const tester = cleanCode(new URLSearchParams(location.search).get('tester'));
+  if (tester) update(s => { s.settings.testerCode = tester; });
   if ((new URLSearchParams(location.search).has('demo') || location.hash === '#demo') && !st.onboarded) {
     Object.assign(st, demoFamily()); update(() => {});
   }

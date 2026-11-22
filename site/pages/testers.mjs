@@ -86,6 +86,7 @@ export default page({
            <li><span>In Hearth, open <b>Settings</b> and tap <b>Send feedback</b>. After story time you can also tap <b>Tell us how it went</b>.</span></li>
            <li><span>Tap a face, choose a few words, or <b>record a voice message</b>. You don’t have to write anything.</span></li>
            <li><span>You see exactly what will be sent. Send it to the person who invited you, or email us at <a href="mailto:${SITE.contact}">${SITE.contact}</a>.</span></li>
+           <li><span>After three nights of stories, Hearth asks <b>five quick questions</b> (and once more about two weeks in). Tap your answers; each one can be read to you. You can also open it any time: <b>Settings</b>, then <b>Tester check-in</b>.</span></li>
          </ol>
          <p class="lead">There are no wrong answers. If something is confusing, that’s our mistake, not yours.</p>`,
         `<span class="eyebrow">Sus comentarios</span><h2>Díganos qué piensa.</h2>
@@ -93,6 +94,7 @@ export default page({
            <li><span>En Hearth, abra <b>Ajustes</b> y toque <b>Enviar comentarios</b>. Después de la hora del cuento también puede tocar <b>Cuéntenos cómo le fue</b>.</span></li>
            <li><span>Toque una cara, elija unas palabras o <b>grabe un mensaje de voz</b>. No tiene que escribir nada.</span></li>
            <li><span>Usted ve exactamente lo que se enviará. Envíelo a la persona que le invitó, o escríbanos a <a href="mailto:${SITE.contact}">${SITE.contact}</a>.</span></li>
+           <li><span>Después de tres noches de cuentos, Hearth le hace <b>cinco preguntas rápidas</b> (y otra vez a las dos semanas, más o menos). Toque sus respuestas; cada una se puede leer en voz alta. También puede abrirlas cuando quiera: <b>Ajustes</b> y luego <b>Revisión de prueba</b>.</span></li>
          </ol>
          <p class="lead">No hay respuestas incorrectas. Si algo es confuso, el error es nuestro, no suyo.</p>`,
       )}
@@ -106,7 +108,7 @@ export default page({
     <div class="section-head">${both('<h2 id="privTitle">Your privacy in this test</h2>', '<h2>Su privacidad en esta prueba</h2>')}</div>
     <div class="grid2">
       <div class="card"><div class="glyph">${ICON.phone}</div>${both('<h3>It stays on your phone</h3><p>Your names, your progress and your recordings are saved only on your phone. We can’t see them.</p>', '<h3>Se queda en su teléfono</h3><p>Sus nombres, su progreso y sus grabaciones se guardan solo en su teléfono. Nosotros no podemos verlos.</p>')}</div>
-      <div class="card"><div class="glyph">${ICON.speaker}</div>${both('<h3>Your voice</h3><p>In this test version, your browser’s speech service listens so Hearth can follow along. It may send the sound of your voice to the company that makes your browser (Google for Chrome, Apple for Safari). Tap mode doesn’t use it.</p>', '<h3>Su voz</h3><p>En esta versión de prueba, el servicio de voz de su navegador escucha para que Hearth siga la lectura. Puede enviar el sonido de su voz a la empresa que hace su navegador (Google para Chrome, Apple para Safari). El modo de tocar no lo usa.</p>')}</div>
+      <div class="card"><div class="glyph">${ICON.speaker}</div>${both('<h3>Your voice</h3><p>If your phone can listen privately, your voice is turned into words on the phone and never sent anywhere. Hearth tells you when it can. If it can’t, Hearth asks before using your browser’s speech service, which may send the sound to the company that makes your browser. Tap mode doesn’t listen at all.</p>', '<h3>Su voz</h3><p>Si su teléfono puede escuchar en privado, su voz se convierte en palabras en el teléfono y nunca se envía a ningún lado. Hearth le dice cuándo puede. Si no puede, Hearth le pregunta antes de usar el servicio de voz de su navegador, que puede enviar el sonido a la empresa que hace su navegador. El modo de tocar no escucha nada.</p>')}</div>
       <div class="card"><div class="glyph">${ICON.hand}</div>${both('<h3>Feedback is your choice</h3><p>Hearth sends nothing by itself. Feedback goes only where you send it, and you see it first.</p>', '<h3>Los comentarios son su decisión</h3><p>Hearth no envía nada por sí solo. Los comentarios van solo a donde usted los envíe, y usted los ve primero.</p>')}</div>
       <div class="card"><div class="glyph">${ICON.lock}</div>${both('<h3>Start over any time</h3><p>In Settings, <b>Start over</b> deletes everything Hearth saved on this phone.</p>', '<h3>Empiece de nuevo cuando quiera</h3><p>En Ajustes, <b>Empezar de nuevo</b> borra todo lo que Hearth guardó en este teléfono.</p>')}</div>
     </div>

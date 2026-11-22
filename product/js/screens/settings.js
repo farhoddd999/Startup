@@ -3,10 +3,11 @@
 import { h, icon, toast } from '../ui.js';
 import { t, LANGS, setLang } from '../i18n.js';
 import { getState, update, reset } from '../store.js';
-import { recognitionAvailable, requestMic } from '../voice.js';
+import { recognitionAvailable, requestMic, checkListening, listeningStatus, installListening } from '../voice.js';
 import { tabbar } from './home.js';
 import { go, back } from '../router.js';
 import { openFeedback } from '../feedback.js';
+import { openCheckin } from '../checkin.js';
 import { canPrompt, isStandalone, onInstallChange } from '../install.js';
 import { openInstall, isPhone } from '../install-sheet.js';
 import { BUILD } from '../config.js';
@@ -25,6 +26,29 @@ export function render(root) {
         [...radio.children].forEach(c => c.classList.toggle('on', c === e.currentTarget));
       },
     }, label)));
+  // private listening: what this phone can do, and the parent's choice about the browser's service
+  const listen = h('div.set-group.listen-group');
+  function drawListen(status = listeningStatus()) {
+    listen.innerHTML = '';
+    if (!recognitionAvailable()) { listen.append(h('div.set-row', h('div.txt', t('listen_title'), h('small', t('mic_none'))))); return; }
+    const row = h('div.set-row.listen-row', h('div.txt', t('listen_title'),
+      h('small', status === 'on' ? t('listen_on') : status === 'download' ? t('listen_dl') : status === 'downloading' ? t('listen_downloading') : status === 'none' ? t('listen_none') : t('mic_checking'))));
+    if (status === 'on') row.prepend(h('span.listen-ok', { 'aria-hidden': 'true' }, icon('check')));
+    if (status === 'download') row.append(h('button.btn.dark.small-btn', { type: 'button', onclick: async () => {
+      drawListen('downloading');
+      const ok = await installListening();
+      drawListen(await checkListening('en-US', { fresh: true }));
+      if (ok) toast(t('listen_ready'), 4200);
+    } }, t('listen_get')));
+    listen.append(row);
+    if (status !== 'on') {
+      listen.append(h('div.set-row', h('div.txt', t('service'), h('small', t('service_sub'))),
+        toggle(getState().settings.voiceService, () => update(s => { s.settings.voiceService = !s.settings.voiceService; }), t('service'))));
+    }
+  }
+  drawListen();
+  checkListening('en-US', { fresh: true }).then(s => drawListen(s));
+
   const code = h('input.small-input', { value: st.settings.program, placeholder: 'RIVER-24', maxlength: 12 });
   const joined = h('small');
   const showJoined = () => { const name = PROGRAMS[code.value.trim().toUpperCase()]; joined.textContent = name ? `${t('joined')}: ${name}` : t('settings_program_sub'); };
@@ -76,12 +100,15 @@ export function render(root) {
     h('h2', { style: { margin: '8px 0 16px' } }, t('settings')),
     h('button.btn.ghost.fb-open', { type: 'button', say: t('feedback'), onclick: () => openFeedback({ where: 'settings' }) },
       icon('chat'), h('span.grow', t('feedback'), h('span.sub', t('feedback_sub'))), icon('next')),
+    h('button.btn.ghost.ci-open', { type: 'button', say: t('ci_settings'), onclick: () => openCheckin({ where: 'settings' }) },
+      icon('star'), h('span.grow', t('ci_settings'), h('span.sub', t('ci_settings_sub'))), icon('next')),
     install,
     h('div.set-group',
       h('div.set-row', h('div.txt', t('settings_lang')), h('div.seg', LANGS.map(l => h(`button${st.family.lang === l.id ? '.on' : ''}`, { onclick: () => { setLang(l.id); update(s => { s.family.lang = l.id; }); root.innerHTML = ''; render(root); } }, l.label)))),
       h('div.set-row', h('div.txt', t('settings_narrate')), toggle(st.settings.narrate, () => update(s => { s.settings.narrate = !s.settings.narrate; }), t('settings_narrate'))),
     ),
     h('div.set-group', h('div.set-row', { style: { flexDirection: 'column', alignItems: 'stretch' } }, h('div.txt', t('settings_mic')), radio)),
+    listen,
     h('div.set-group',
       h('div.set-row', h('div.txt', t('settings_whisper'), h('small', t('settings_whisper_sub'))), toggle(st.settings.whisperHints, () => update(s => { s.settings.whisperHints = !s.settings.whisperHints; }), t('settings_whisper'))),
     ),
