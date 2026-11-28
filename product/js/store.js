@@ -100,3 +100,53 @@ export async function getRecording(storyId, page) {
 async function clearRecordings() {
   try { const d = await db(); d.transaction('pages', 'readwrite').objectStore('pages').clear(); } catch { /* ignore */ }
 }
+
+/** Every page recording of one story, in page order (pages with no recording are left out). */
+export async function getStoryRecordings(storyId, pageCount) {
+  const out = [];
+  for (let p = 0; p < pageCount; p++) {
+    const blob = await getRecording(storyId, p);
+    if (blob) out.push({ page: p, blob });
+  }
+  return out;
+}
+
+/** Delete one story's recordings from this phone. */
+export async function deleteStoryRecordings(storyId) {
+  try {
+    const d = await db();
+    await new Promise((res, rej) => {
+      const tx = d.transaction('pages', 'readwrite');
+      const range = IDBKeyRange.bound(`${storyId}:`, `${storyId}:￿`);
+      tx.objectStore('pages').delete(range);
+      tx.oncomplete = res; tx.onerror = rej;
+    });
+  } catch { /* storage unavailable: nothing was kept */ }
+  update(s => { if (s.stories[storyId]) s.stories[storyId].recorded = false; });
+}
+
+/** Delete every recording on this phone, and nothing else. */
+export async function deleteAllRecordings() {
+  await clearRecordings();
+  update(s => { Object.values(s.stories).forEach(r => { r.recorded = false; }); });
+}
+
+/** What's kept: how many stories have recordings, and how much room they take. */
+export async function recordingsSummary() {
+  try {
+    const d = await db();
+    return await new Promise(res => {
+      const stories = new Set();
+      let bytes = 0;
+      const req = d.transaction('pages').objectStore('pages').openCursor();
+      req.onsuccess = () => {
+        const c = req.result;
+        if (!c) return res({ stories: stories.size, bytes });
+        stories.add(String(c.key).split(':')[0]);
+        bytes += c.value?.size || 0;
+        c.continue();
+      };
+      req.onerror = () => res({ stories: 0, bytes: 0 });
+    });
+  } catch { return { stories: 0, bytes: 0 }; }
+}

@@ -9,6 +9,7 @@ import { workingStep } from '../../engine/learner.js';
 import { personalize } from '../../engine/text.js';
 import { tabbar } from './home.js';
 import { go } from '../router.js';
+import { openRecording } from '../recordings.js';
 
 export function render(root) {
   const st = getState();
@@ -51,7 +52,9 @@ function openStory(s) {
       h('h2', { style: { fontFamily: 'var(--story)' } }, personalize(s.title, st.family)),
       h('button.btn.primary', { onclick: () => nav(`#/read/${s.id}/practice`) }, icon('mic'), h('span.grow', t('practice'), h('span.sub', t('practice_sub')))),
       h('button.btn.ghost', { onclick: () => nav(`#/read/${s.id}/story`) }, icon('moon'), h('span.grow', t('read_with', vars))),
+      h('button.btn.ghost', { say: t('mode_pictures'), onclick: () => nav(`#/read/${s.id}/pictures`) }, icon('book'), h('span.grow', t('mode_pictures'), h('span.sub', t('pictures_sub')))),
       r.recorded ? h('button.btn.ghost', { onclick: () => nav(`#/read/${s.id}/listen`) }, icon('play'), h('span.grow', t('play_recording', vars))) : null,
+      r.recorded ? h('button.btn.ghost', { say: t('rec_manage'), onclick: () => { close(); openRecording(s); } }, icon('record'), h('span.grow', t('rec_manage'))) : null,
     ));
   document.body.append(back);
 }

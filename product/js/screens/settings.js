@@ -2,7 +2,8 @@
 
 import { h, icon, toast } from '../ui.js';
 import { t, LANGS, setLang } from '../i18n.js';
-import { getState, update, reset } from '../store.js';
+import { getState, update, reset, recordingsSummary, deleteAllRecordings } from '../store.js';
+import { sizeLabel } from '../voicefile.js';
 import { recognitionAvailable, requestMic, checkListening, listeningStatus, installListening } from '../voice.js';
 import { tabbar } from './home.js';
 import { go, back } from '../router.js';
@@ -91,6 +92,23 @@ export function render(root) {
     h('label.remind-time', { for: 'remindTime' }, t('remind_time'), time),
     h('div.two', gLink, h('button.btn.ghost', { type: 'button', onclick: () => downloadReminder(time.value) }, h('span.grow', t('remind_add_file'))))));
 
+  // recordings kept on this phone: how many, how much room, and a way to delete them all
+  const recs = h('div.set-group.recs-group');
+  function drawRecs({ stories, bytes }) {
+    recs.innerHTML = '';
+    const row = h('div.set-row.col', h('div.txt', t('rec_settings'),
+      h('small', stories ? t(stories === 1 ? 'rec_settings_one' : 'rec_settings_some', { n: stories, size: sizeLabel(bytes) }) : t('rec_settings_none'))));
+    if (stories) row.append(h('button.btn.ghost.rec-delete-all', { type: 'button', onclick: async () => {
+      if (!confirm(t('rec_delete_all_confirm'))) return;
+      await deleteAllRecordings();
+      toast(t('rec_deleted_all'), 3000);
+      drawRecs(await recordingsSummary());
+    } }, icon('close'), h('span.grow', t('rec_delete_all'))));
+    recs.append(row);
+  }
+  drawRecs({ stories: 0, bytes: 0 });
+  recordingsSummary().then(drawRecs);
+
   // moving to another phone
   const move = h('div.set-group', h('div.set-row.col',
     h('div.txt', t('backup'), h('small', t('backup_sub'))),
@@ -121,6 +139,7 @@ export function render(root) {
     ),
     move,
     h('div.label', t('settings_privacy')),
+    recs,
     h('p.note', t('privacy_note')),
     h('div', { style: { height: '14px' } }),
     h('button.btn.ghost', { onclick: () => { if (confirm(t('reset_confirm'))) { reset(); go('#/welcome'); } } }, icon('back'), h('span.grow', t('settings_reset'))),

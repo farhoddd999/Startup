@@ -14,6 +14,7 @@ import { go, back } from '../router.js';
 import { installCard } from '../install-sheet.js';
 import { dueWords } from '../wordbank.js';
 import { checkinCard } from '../checkin.js';
+import { openRecording } from '../recordings.js';
 
 export function tabbar(active) {
   const tab = (id, ic, label, hash) => h(`button${active === id ? '.on' : ''}`, { say: label, onclick: () => { go(hash); } }, icon(ic), label);
@@ -82,6 +83,9 @@ export function render(root) {
           icon('moon'), h('span.grow', t('read_with', vars), h('span.sub', t('read_with_sub'))), icon('next')),
         rec.recorded ? h('button.btn.ghost', { say: t('play_recording', { grownup: fam.grownup }), onclick: () => { go(`#/read/${story.id}/listen`); } },
           icon('play'), h('span.grow', t('play_recording', { grownup: fam.grownup }))) : null,
+        rec.recorded ? h('button.link-btn.rec-manage', { type: 'button', say: t('rec_manage'), onclick: () => openRecording(story) }, icon('record'), t('rec_manage')) : null,
+        // On nights when the words feel like too much: tell it from the pictures instead.
+        h('button.link-btn.pic-link', { type: 'button', say: t('pictures_link'), onclick: () => { go(`#/read/${story.id}/pictures`); } }, icon('book'), t('pictures_link')),
       ),
     ),
     warmupCard(),

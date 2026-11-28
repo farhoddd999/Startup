@@ -39,12 +39,27 @@ export default page({
         <tr><td>A backup file, if you save one to move phones</td><td>Wherever you save it. It includes your child’s name and your progress, but not recordings.</td><td>Whoever has the file</td><td>Until you delete it</td></tr>
         <tr><td>A bedtime reminder, if you add one</td><td>Your phone’s calendar (no names are in it)</td><td>You, and your calendar provider</td><td>Until you delete it</td></tr>
         <tr><td>Your voice while you practise</td><td>With private listening: turned into words on your phone, and never sent anywhere. Without it, and only if you say yes: your browser’s speech service (see the note below). Hearth doesn’t record or keep it either way.</td><td>Private listening: nobody. The browser’s service: the company that makes your browser (see their policy).</td><td>Hearth keeps nothing</td></tr>
-        <tr><td>Recordings you make for your child</td><td>Your phone</td><td>You</td><td>Until you delete them or start over</td></tr>
+        <tr><td>Recordings you make for your child. If your child talks while you read, their voice is on them too.</td><td>Your phone. Hearth never uploads them.</td><td>You</td><td>Until you delete them: one story at a time, all of them in Settings, or with “Start over”</td></tr>
+        <tr><td>A sound file of a recording, if you choose “Send it or save it”</td><td>Made on your phone. It only leaves when you send it, to whoever you choose.</td><td>Whoever you send it to. They can keep it and pass it on.</td><td>As long as they keep it</td></tr>
         <tr><td>Stories written for you</td><td>Your phone. To write one, your step and your child’s interests (never names) go to our story writer, which uses an AI model from Anthropic.</td><td>You</td><td>We don’t keep them on our side</td></tr>
-        <tr><td>Feedback you choose to send</td><td>Wherever you send it: your email, a message app, or a copy you paste somewhere</td><td>The person you send it to</td><td>As long as they keep it</td></tr>
+        <tr><td>Feedback and check-ins you choose to send, including a voice message if you record one (listen first: anything nearby, like your child’s voice, may be on it)</td><td>Wherever you send it: your email, a message app, or a copy you paste somewhere</td><td>The person you send it to</td><td>As long as they keep it. We delete voice messages once we’ve written down what they say.</td></tr>
         <tr><td>Basic technical details when you open the website or app, like your IP address</td><td>Our hosting provider’s normal server logs</td><td>Our hosting provider</td><td>Their standard log period</td></tr>
       </tbody>
     </table></div>
+  </div>
+</section>
+
+<section class="band paper-2" aria-labelledby="safeTitle">
+  <div class="wrap split top">
+    <div class="stack"><span class="eyebrow">Security</span><h2 id="safeTitle">How we keep it safe.</h2></div>
+    <div class="stack prose">
+      <p><b>There’s very little to steal.</b> Hearth has no accounts and no passwords, and we don’t keep families’ information on our servers. What Hearth knows about you lives on your phone, in storage that only Hearth can read. Your phone’s screen lock protects it, so please use one. Hearth doesn’t add its own encryption yet. That’s on our list before the first pilot.</p>
+      <p><b>Only our own code runs.</b> The app and this website load no ads, trackers or code from other companies. They only work over a secure connection, and other websites can’t show Hearth inside their pages.</p>
+      <p><b>The story writer gets no names.</b> It only accepts requests from the Hearth app, limits how many each device can make, and keeps nothing afterwards.</p>
+      <p><b>We have a written security policy.</b> It lists what we hold, who can reach it, how long we keep it, and what we do if something goes wrong. If something ever did go wrong, we’d tell the families and programs affected as soon as we could. We review the policy every six months, and whenever we change how information is handled.</p>
+      <p><b>Hearth is made for grown-ups.</b> Children don’t use it on their own, and we don’t collect information from children. If a child’s voice ends up on a recording, it stays on your phone unless you send it.</p>
+      <p>Found a security problem? Please write to <a href="mailto:${SITE.contact}">${SITE.contact}</a>. We’ll reply within three working days.</p>
+    </div>
   </div>
 </section>
 
@@ -52,10 +67,10 @@ export default page({
   <div class="wrap split top">
     <div class="stack"><span class="eyebrow">Listening</span><h2 id="protoTitle">How Hearth hears you, and where your voice goes.</h2></div>
     <div class="stack prose">
-      <p><b>Private listening.</b> Some browsers, starting with Google Chrome, can now turn speech into words on the phone itself, after a one-time download of a speech pack. Hearth checks what your phone can do. When private listening is ready, Hearth uses only that, and the sound of your voice never leaves your phone. If the speech pack goes missing, Hearth switches to tapping and tells you. It never moves to an online service by itself.</p>
-      <p><b>When a phone can’t do that yet</b> (Safari on iPhone, for example), Hearth asks first. If you say yes, your browser’s own speech service does the listening, and it may send the sound of your voice to the company that makes the browser (Apple for Safari, Google for Chrome). You can change your answer in Settings at any time. Or choose tap mode, and nothing listens at all.</p>
+      <p><b>Private listening.</b> Some browsers can now turn speech into words on the device itself, after a one-time download of a speech pack. Today that’s Google Chrome on computers. Phones aren’t there yet: Chrome on Android and Safari on iPhone can’t do it. Hearth checks what your device can do. When private listening is ready, Hearth uses only that, and the sound of your voice never leaves your device. If the speech pack goes missing, Hearth switches to tapping and tells you. It never moves to an online service by itself.</p>
+      <p><b>On phones, for now</b>, Hearth asks first. If you say yes, your browser’s own speech service does the listening, and it may send the sound of your voice to the company that makes the browser (Apple for Safari, Google for Chrome). You can change your answer in Settings at any time. Or choose tap mode, and nothing listens at all.</p>
       <p>Saying your child’s name out loud during setup only works with private listening. Otherwise you type it, so a child’s name is never sent to a speech service.</p>
-      <p>We’re working on private listening for every phone, including iPhone, before the first pilot starts.</p>
+      <p>We’re working on private listening for phones, Android and iPhone, before the first pilot starts.</p>
       <p>This website doesn’t use cookies or analytics. The app saves its progress only on your device, and “Start over” in Settings deletes all of it.</p>
       <p>This page is a plain summary of our promises. We’ll publish a full privacy policy and our data agreements with programs before the first pilot starts. If you have any questions, write to us at <a href="mailto:${SITE.contact}">${SITE.contact}</a>.</p>
       <p class="small muted">Last updated November 2026.</p>

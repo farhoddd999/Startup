@@ -60,10 +60,14 @@ Set `HEARTH_CONTACT=you@yourdomain` (pilot form, footer email, and where tester 
 - **Move to another phone** with a backup file the family keeps (recordings stay on the phone); a new phone can restore it from the welcome screen.
 - **Reading comfort**: bigger story text and a slower reading voice. English and Spanish throughout; every screen can be read aloud.
 - **Feedback** from inside the app, and a recording option for nights a parent works late.
+- **Picture night**: on nights the words feel like too much, the parent tells the story from the pictures, in any language. Each page has a "look together" question made from what's in the picture, plus the page's talk question, all of which can be heard aloud. Nothing listens or records; it still counts as a night of stories.
+- **Send your voice**: a story's page recordings become one small sound file (16 kHz mono WAV, about 2 MB a minute), made on the phone. The parent can send it to family or load it onto a Yoto card or Creative-Tonie. The file has no names in it, and the app says, before the Send button, who can end up with it and that a child's voice may be on it. Recordings can be deleted per story or all at once in Settings.
 
 Everything is stored on the phone. Nothing is sent anywhere unless the family chooses to send it.
 
-**Private listening.** Where the browser can turn speech into words on the phone itself (Google Chrome, after a one-time speech-pack download), Hearth uses only that, listening out for the story's own words, and the parent's voice never leaves the phone. Where it can't yet (Safari on iPhone, for example), Hearth asks before using the browser's online speech service, or the parent taps words instead. Settings shows which one this phone uses.
+**Private listening.** Where the browser can turn speech into words on the device itself (today: Google Chrome on computers, after a one-time speech-pack download), Hearth uses only that, listening out for the story's own words, and the parent's voice never leaves the device. Phones can't do this yet (Chrome on Android and Safari on iPhone), so on phones Hearth asks before using the browser's online speech service, or the parent taps words instead. Settings shows which one this device uses. Private listening on phones is next, and needs a small on-device speech model.
+
+The written security policy is in [`docs/security-policy.md`](docs/security-policy.md).
 
 ## Installing the app
 
@@ -120,4 +124,4 @@ Details: [`docs/technical-architecture.md`](docs/technical-architecture.md), [`d
 
 ## Status
 
-Working prototype. No users yet. Next: a 12-week pilot with three partner programs (about 150 families), private listening on every phone (including iPhone), and the first Spanish stories.
+Working prototype. No users yet. Next: a 12-week pilot with three partner programs (about 150 families), private listening on phones (Android and iPhone), and the first Spanish stories.

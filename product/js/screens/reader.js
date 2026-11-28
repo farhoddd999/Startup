@@ -19,8 +19,11 @@ import { go, back, current } from '../router.js';
 import { openFeedback } from '../feedback.js';
 import { addTricky, noteFluent } from '../wordbank.js';
 import { stickerPicker, milestoneCard, newMilestone } from '../keepsakes.js';
+import { openRecording } from '../recordings.js';
 
 let lastSession = null;   // handed to the finish screen
+/** Picture night hands its session to the same goodnight screen. */
+export function rememberSession(session) { lastSession = session; }
 
 // Say a thing once per visit, not on every page or story.
 const told = new Set();
@@ -98,7 +101,14 @@ export function render(root, { id, mode }) {
     ? h('button.ctl', { say: t('talk'), onclick: () => showTalk(true) }, icon('chat'), h('span', t('talk_btn')))
     : h('button.ctl', { say: t('listen'), onclick: () => listenModel() }, icon('speaker'), h('span', t('listen')));
   const recBtn = story_mode && 'MediaRecorder' in window
-    ? h('button.icon-btn.rec-btn', { 'aria-label': t('record'), say: t('record'), onclick: () => { recordOn = !recordOn; recBtn.classList.toggle('saying', recordOn); if (recordOn) startRecording(); else stopRecording(); } }, icon('record'))
+    ? h('button.icon-btn.rec-btn', { 'aria-label': t('record'), say: t('record'), onclick: () => {
+      recordOn = !recordOn; recBtn.classList.toggle('saying', recordOn);
+      if (recordOn) {
+        // Say once where the recording goes, before anything is kept.
+        if (!getState().settings.recordNoteSeen) { update(s => { s.settings.recordNoteSeen = true; }); toast(t('record_note'), 7000); }
+        startRecording();
+      } else stopRecording();
+    } }, icon('record'))
     : h('span', { style: { width: '48px' } });
 
   const scr = h('div.screen.reader',
@@ -463,7 +473,7 @@ export function finish(root, { id, mode }) {
   const story = findStory(id);
   const s = lastSession && lastSession.id === id ? lastSession : null;
   const vars = { child: fam.childName, n: st.stats.nights };
-  if (mode === 'story') {
+  if (mode === 'story' || mode === 'pictures') {
     root.classList.add('bedtime');
     const milestone = s ? newMilestone() : 0;
     speak(t('goodnight_say', vars));
@@ -471,7 +481,8 @@ export function finish(root, { id, mode }) {
       h('div.moon', { html: `<svg viewBox="0 0 140 140"><circle cx="70" cy="70" r="66" fill="#F7E7A8" opacity=".12"/><circle cx="70" cy="70" r="50" fill="#F7E7A8" opacity=".18"/><circle cx="70" cy="70" r="36" fill="#F8EBC3"/><circle cx="60" cy="62" r="6" fill="#EADBA6"/><circle cx="80" cy="80" r="8" fill="#EADBA6"/></svg>` }),
       h('h1', t('goodnight', vars)),
       h('p', { style: { fontSize: '20px', opacity: .85 } }, t('goodnight_sub', vars)),
-      s ? h('p', { style: { opacity: .7 } }, t('gn_words', { n: fmt(s.words) })) : null,
+      s && s.words ? h('p', { style: { opacity: .7 } }, t('gn_words', { n: fmt(s.words) })) : null,
+      mode === 'story' && story && st.stories[id]?.recorded ? h('button.btn.ghost.send-rec', { type: 'button', say: t('rec_send_family'), onclick: () => openRecording(story) }, icon('record'), h('span.grow', t('rec_send_family'), h('span.sub', t('rec_send_family_sub')))) : null,
       milestone ? milestoneCard(milestone) : null,
       story ? stickerPicker(story) : null,
       h('div', { style: { height: '12px' } }),

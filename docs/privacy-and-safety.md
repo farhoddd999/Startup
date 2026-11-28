@@ -18,19 +18,20 @@ Hearth's users are adults who have often hidden their reading difficulty for yea
 | Child's first name, age band, look; what child calls parent; interests | Phone | Parent | Until reset |
 | Learner model (per-pattern estimates), reading history | Phone | Parent | Until reset |
 | Voice during practice | Processed on device (production); not stored | Nobody | Not retained |
-| Parent's recordings for playback | Phone (IndexedDB) | Parent | Until deleted |
+| Parent's recordings for playback (may include the child's voice) | Phone (IndexedDB); never uploaded | Parent | Until deleted: per story, all at once in Settings, or reset |
+| Sound file made from a recording ("Send your voice") | Made on the phone; leaves only when the parent sends it; no names in the file | Whoever the parent sends it to | Outside our control once sent; the app says so before sending |
 | Generated stories | Phone; story cache on server keyed by step and interests, **without names** (placeholders) | Parent | Cache: reusable content only |
 | Program summary (if consented) | Hearth server | Program staff for that program | Duration of contract + 1 year, then deleted |
 | Program code | Phone, server | Program | Contract |
 
-**Listening in the prototype:** Hearth uses **private listening** wherever the browser can do it: the Web Speech API's on-device mode (`processLocally`), where the browser downloads a speech pack once and audio never leaves the phone. Google Chrome supports this; Hearth asks the browser at start-up (`SpeechRecognition.available`), offers the one-time download (`SpeechRecognition.install`), and passes the story's words as phrases to listen for. Rules:
+**Listening in the prototype:** Hearth uses **private listening** wherever the browser can do it: the Web Speech API's on-device mode (`processLocally`), where the browser downloads a speech pack once and audio never leaves the phone. Today only Google Chrome on computers supports it; Chrome on Android and Safari on iPhone don't (as of November 2026). Hearth asks the browser at start-up (`SpeechRecognition.available`), offers the one-time download (`SpeechRecognition.install`), and passes the story's words as phrases to listen for. Rules:
 
 - With private listening ready, Hearth only listens on the device. If the pack goes missing, it switches to tapping and says so; it never moves to an online service by itself.
 - Where private listening isn't possible (Safari on iPhone, Firefox, other Chromium builds), the browser's online speech service is used **only after the parent says yes** on the microphone screen, with the notice above the button (spoken and on screen). The choice can be changed in Settings. Families who chose voice before this existed, under the earlier notice, keep their choice.
 - The child's name can only be said aloud during setup with private listening; otherwise it's typed.
 - Hearth asks the availability question only in Google Chrome: in other builds of the same engine, the question exists without the service, and asking can crash the page. A crash guard stops it asking again on the same browser version.
 
-Still to do before a pilot: private listening on every phone, including iPhone (an on-device engine such as Vosk with a small model, limited to the page's words).
+Still to do before a pilot: private listening on phones, Android and iPhone (an on-device engine such as Vosk with a small model, limited to the page's words).
 
 **Tester feedback:** the prototype has no server and no analytics. Feedback is composed on the phone and shown in full before the tester shares it through their own share sheet, email or copy/paste. It contains what the tester chose (a face, quick notes, free text, an optional voice message), the build number, the browser and platform, how Hearth was listening (private, browser service, or tap), the tester code if one was given (a label like P03, never a name), and, only if switched on, a practice summary of counts (sessions, words read, hints, current step). It never includes the child's name or the parent's story recordings.
 
@@ -63,3 +64,8 @@ Still to do before a pilot: private listening on every phone, including iPhone (
 - [ ] Data deletion on request within 30 days; self-serve reset on the phone
 - [ ] Third-party privacy review before the first pilot; annual thereafter
 - [ ] Incident response plan and notification process
+
+## Recordings and children's voices
+
+Story-time recordings can capture the child's voice. Under the amended COPPA rule (in full effect from 22 April 2026), audio recordings count as personal information. Hearth stays clear of collecting them: recordings never leave the phone unless the parent sends them, to someone they choose. The app says this when recording is first turned on, in the recording sheet before the Send button, and in Settings, where all recordings can be deleted. Feedback voice messages carry a "listen first" note; the team transcribes and then deletes any voice message it receives. Full details are in the [security policy](security-policy.md).
+

@@ -13,6 +13,7 @@ import * as sky from './screens/sky.js';
 import * as library from './screens/library.js';
 import * as settings from './screens/settings.js';
 import * as warmup from './screens/warmup.js';
+import * as pictures from './screens/pictures.js';
 import { demoFamily } from './demo.js';
 import { go, current, onRoute, isFramed } from './router.js';
 import { openFeedback, cleanCode } from './feedback.js';
@@ -38,7 +39,8 @@ const routes = [
   [/^#\/place$/, () => onboarding.placement],
   [/^#\/home$/, () => home.render],
   [/^#\/read\/([\w-]+)\/(practice|story|listen)$/, m => p => reader.render(p, { id: m[1], mode: m[2] })],
-  [/^#\/done\/([\w-]+)\/(practice|story)$/, m => p => reader.finish(p, { id: m[1], mode: m[2] })],
+  [/^#\/read\/([\w-]+)\/pictures$/, m => p => pictures.render(p, { id: m[1] })],
+  [/^#\/done\/([\w-]+)\/(practice|story|pictures)$/, m => p => reader.finish(p, { id: m[1], mode: m[2] })],
   [/^#\/sky$/, () => sky.render],
   [/^#\/library$/, () => library.render],
   [/^#\/settings$/, () => settings.render],
@@ -69,7 +71,7 @@ function route() {
 function ensureHeading(hash) {
   if (app.querySelector('h1')) return;
   const name = /^#\/warmup/.test(hash) ? t('warm_chip') : /^#\/library/.test(hash) ? t('library') : /^#\/sky/.test(hash) ? t('sky') : /^#\/settings/.test(hash) ? t('settings')
-    : /\/story$/.test(hash) ? t('mode_story') : /\/(practice|listen)$/.test(hash) ? t('mode_practice') : /^#\/done/.test(hash) ? t('finish_practice_title') : t('home');
+    : /\/pictures$/.test(hash) ? t('mode_pictures') : /\/story$/.test(hash) ? t('mode_story') : /\/(practice|listen)$/.test(hash) ? t('mode_practice') : /^#\/done/.test(hash) ? t('finish_practice_title') : t('home');
   app.prepend(h('h1.sr-only', name));
 }
 

@@ -512,3 +512,26 @@ button, .btn, a.chip { transition: transform .14s cubic-bezier(.2, .8, .3, 1), b
 .ci-card-txt { display: flex; flex-direction: column; gap: 4px; }
 .ci-card-txt b { font-size: 18px; }
 .ci-card-txt span { color: var(--muted); font-size: 15px; }
+
+/* ---- picture night ---- */
+.pictures .pic-prompts { display: flex; flex-direction: column; gap: 10px; }
+.pic-intro { margin: 0; font-size: 18px; line-height: 1.45; }
+#app.bedtime .pic-intro { color: var(--cream-text); }
+.pic-q .talk-q { font-size: 20px; line-height: 1.35; }
+.pic-words { font-size: calc(24px * var(--text-scale, 1)) !important; opacity: .9; }
+.pic-tools { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 18px; }
+.pic-tools .link-btn { margin-top: 0; }
+.pic-controls { grid-template-columns: 1fr 1fr; }
+.pic-controls .ctl:disabled { opacity: .4; }
+.pic-link, .rec-manage { display: flex; width: 100%; margin-top: 4px; font-size: 16px; text-align: left; justify-content: flex-start; }
+
+/* ---- recordings ---- */
+.rec-sheet { display: flex; flex-direction: column; gap: 12px; }
+.rec-story { margin: -4px 0 0; font-family: var(--story); font-size: 20px; }
+.rec-about { margin: 4px 0 0; font-size: 17px; line-height: 1.45; }
+.rec-privacy svg { width: 16px; height: 16px; vertical-align: -2px; color: var(--sage-deep); }
+.rec-status { margin: 0; font-size: 15px; font-weight: 600; color: var(--muted); min-height: 1.2em; }
+.rec-delete, .rec-delete-all { color: var(--ember-deep); }
+.send-rec { margin-top: 4px; }
+.voice-child { margin: 0; }
+.recs-group .rec-delete-all { min-height: 52px; justify-content: center; }

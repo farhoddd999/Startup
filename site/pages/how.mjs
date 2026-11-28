@@ -85,7 +85,9 @@ export default page({
 <section class="band paper-2" aria-labelledby="extrasTitle">
   <div class="wrap">
     <div class="section-head"><span class="eyebrow">The little things</span><h2 id="extrasTitle">Small extras that help it stick.</h2><p class="lead">None of these need an account or a server. They all live on your phone.</p></div>
-    <div class="grid4">
+    <div class="grid3">
+      <div class="card"><div class="glyph">${ICON.book}</div><h3>Picture night</h3><p>Some nights the words are too much. Tell the story from the pictures instead, in any language. Each page has a question you can hear and ask. Nothing listens, and it still counts as a night of stories.</p></div>
+      <div class="card"><div class="glyph">${ICON.speaker}</div><h3>Send your voice</h3><p>Record yourself reading, and Hearth makes one sound file on your phone. Send it to family, or put it on a Yoto card or Creative-Tonie, so your child hears you on nights you’re away. Your real voice, never a copy made by AI.</p></div>
       <div class="card"><div class="glyph">${ICON.check}</div><h3>A one-minute warm-up</h3><p>Words you found tricky come back the next day. Each time one feels easy it rests a bit longer, until it’s yours for good.</p></div>
       <div class="card"><div class="glyph">${ICON.star}</div><h3>A sticker book</h3><p>After each bedtime story your child picks a sticker to keep. On special nights, like the 7th or the 30th, you can make a certificate to print or share.</p></div>
       <div class="card"><div class="glyph">${ICON.moon}</div><h3>A bedtime reminder</h3><p>Add a daily reminder to your phone’s own calendar, with a nudge 20 minutes before to practise. Hearth itself never sends you anything.</p></div>

@@ -73,7 +73,7 @@ export default page({
       ${TRY.map(([id, en, es]) => `<li><label><input type="checkbox" data-check="${id}"><span class="box" aria-hidden="true">${ICON.check}</span><span>${inline(en, es)}</span></label></li>`).join('')}
     </ul>
     <p class="muted mt" data-check-count aria-live="polite"></p>
-    ${both('<p class="small muted">Extra, if you have time: come back the next day for the quick warm-up, let your child pick a sticker after story time, add a bedtime reminder in Settings, or switch the app to Spanish.</p>', '<p class="small muted">Extra, si tiene tiempo: vuelva al día siguiente para el calentamiento rápido, deje que su hijo elija una calcomanía después del cuento, agregue un recordatorio en Ajustes, o cambie la app a español.</p>')}
+    ${both('<p class="small muted">Extra, if you have time: come back the next day for the quick warm-up, let your child pick a sticker after story time, add a bedtime reminder in Settings, or switch the app to Spanish. You can also try a picture night (tell the story from the pictures), or record story time and send the recording to someone in your family.</p>', '<p class="small muted">Extra, si tiene tiempo: vuelva al día siguiente para el calentamiento rápido, deje que su hijo elija una calcomanía después del cuento, agregue un recordatorio en Ajustes, o cambie la app a español. También puede probar una noche de dibujos (contar el cuento con los dibujos), o grabar la hora del cuento y enviar la grabación a alguien de su familia.</p>')}
   </div>
 </section>
 

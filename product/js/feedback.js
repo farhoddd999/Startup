@@ -32,10 +32,11 @@ export function practiceSummary(st = getState()) {
   const hist = st.history || [];
   const practice = hist.filter(x => x.mode === 'practice').length;
   const story = hist.filter(x => x.mode === 'story').length;
+  const pictures = hist.filter(x => x.mode === 'pictures').length;
   const helped = hist.reduce((n, x) => n + (x.q?.helped || 0), 0);
   const words = hist.reduce((n, x) => n + (x.words || 0), 0);
   const days = new Set(hist.map(x => new Date(x.at).toDateString())).size;
-  return `Practice sessions: ${practice} · Story times: ${story} · Days used: ${days} · Words read: ${words} · Words with a hint: ${helped} · Working on step ${workingStep(st.learner)} of 40`;
+  return `Practice sessions: ${practice} · Story times: ${story} · Picture nights: ${pictures} · Days used: ${days} · Words read: ${words} · Words with a hint: ${helped} · Working on step ${workingStep(st.learner)} of 40`;
 }
 
 export function composeFeedback({ face, chips = [], text = '', voice = false, summary = false, where = '' }, st = getState()) {
@@ -93,6 +94,7 @@ export function voiceRecorder({ onChange, label = t('fb_voice'), sub = t('fb_voi
       box.append(
         h('div.fb-recorded', icon('check'), h('span', t('fb_recorded'))),
         h('audio', { controls: true, src: url, preload: 'metadata' }),
+        h('p.note.voice-child', t('voice_listen_first')),
         h('button.btn.ghost', { type: 'button', onclick: start }, icon('record'), h('span.grow', t('fb_again'))),
       );
       return;
