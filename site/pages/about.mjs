@@ -44,7 +44,7 @@ export default page({
     <div class="section-head"><span class="eyebrow">Where we are</span><h2 id="nowTitle">It works. Now we need to find out how much it helps.</h2></div>
     <div class="grid3">
       <div class="card dark"><p class="tag">Today</p><h3>Built and working</h3><p>The app you can put on your phone, the 40-step reading engine, ${'14'} checked stories, the story writer, a dashboard for programs, and the word checker on this site.</p></div>
-      <div class="card dark"><p class="tag">The next 6 months</p><h3>First pilots</h3><p>Three pilot sites with about 150 families, private listening on every phone (including iPhone), and our first Spanish stories.</p></div>
+      <div class="card dark"><p class="tag">The next 6 months</p><h3>First pilots</h3><p>Three pilot sites with about 150 families, private listening tested on families’ own phones, and our first Spanish stories.</p></div>
       <div class="card dark"><p class="tag">After that</p><h3>Proof, then growth</h3><p>Publishing what the pilots show us, and working with paying programs to reach around 3,000 families.</p></div>
     </div>
   </div>
@@ -57,7 +57,7 @@ export default page({
       <h2 id="joinTitle" style="font-size:34px">We’re looking for our first teammates.</h2>
       <ul class="checklist">
         <li><span><b>A learning scientist in early literacy</b>, to look after the steps, the stories and the evidence.</span></li>
-        <li><span><b>A mobile engineer</b>, to bring private listening to every phone, so no parent’s voice ever leaves their phone.</span></li>
+        <li><span><b>A mobile engineer</b>, to make private listening fast on older phones, so no parent’s voice ever leaves their phone.</span></li>
         <li><span><b>A partnerships lead</b> who has worked inside Head Start, a library system or adult education.</span></li>
       </ul>
       <p>If one of these sounds like you, write to <a href="mailto:${SITE.contact}">${SITE.contact}</a> and tell us why this matters to you.</p>

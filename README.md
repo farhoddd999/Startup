@@ -65,7 +65,22 @@ Set `HEARTH_CONTACT=you@yourdomain` (pilot form, footer email, and where tester 
 
 Everything is stored on the phone. Nothing is sent anywhere unless the family chooses to send it.
 
-**Private listening.** Where the browser can turn speech into words on the device itself (today: Google Chrome on computers, after a one-time speech-pack download), Hearth uses only that, listening out for the story's own words, and the parent's voice never leaves the device. Phones can't do this yet (Chrome on Android and Safari on iPhone), so on phones Hearth asks before using the browser's online speech service, or the parent taps words instead. Settings shows which one this device uses. Private listening on phones is next, and needs a small on-device speech model.
+**Private listening.** The parent's voice is turned into words on the device and never leaves it:
+
+- **On phones (and any browser that can run it):** Hearth's speech pack, a small open-source recogniser ([Vosk](https://alphacephei.com/vosk), Apache-2.0) running in a worker on the phone. One-time download of 28.4 MB from our own site (best on Wi-Fi; the size is shown before anything downloads), then it works offline. It listens only for the words on the page (plus "something else"), which keeps a small model fast and accurate. Every part of the pack is checked against its SHA-256 before use; if the phone ever clears it, Hearth offers the download again rather than fetching 28 MB without asking. Removable in Settings.
+- **Chrome on a computer:** Chrome's own on-device recogniser (`processLocally`), preferred where available.
+- **Otherwise:** the browser's online speech service, only after a clear yes, or tap mode.
+
+Settings shows which one this device uses.
+
+**Security of the speech engine.** The engine is WebAssembly with glue code that builds functions at start-up, so it needs `'wasm-unsafe-eval'` and `'unsafe-eval'`. Only its worker gets that: `/product/vendor/*` is served with its own policy (`default-src 'none'; script-src 'self' 'wasm-unsafe-eval' 'unsafe-eval'; connect-src 'self'`), the worker has no access to the page, and it can reach nothing but our own site. The app's policy stays as strict as before. Cloudflare's `_headers` detaches the site-wide policy for that folder with `! Content-Security-Policy`; Vercel and the dev server let the later rule win.
+
+**Rebuilding the speech pack.** `product/tools/build-speech.mjs` builds everything from two pinned sources: `vosk-browser@0.0.8` from npm (exact version in `package-lock.json`) and `vosk-model-small-en-us-0.15.zip` from alphacephei.com (checked against a pinned SHA-256). It moves the WebAssembly into its own file, makes the model download check every part, leaves out the general language model (Hearth always listens for known words, so it isn't needed: 41.7 MB becomes 28.4 MB with the same accuracy), and writes the licence and notices. The output is reproducible byte for byte:
+
+```bash
+cd product && npm ci
+node tools/build-speech.mjs path/to/vosk-model-small-en-us-0.15.zip
+```
 
 The written security policy is in [`docs/security-policy.md`](docs/security-policy.md).
 
@@ -124,4 +139,4 @@ Details: [`docs/technical-architecture.md`](docs/technical-architecture.md), [`d
 
 ## Status
 
-Working prototype. No users yet. Next: a 12-week pilot with three partner programs (about 150 families), private listening on phones (Android and iPhone), and the first Spanish stories.
+Working prototype. No users yet. Next: a 12-week pilot with three partner programs (about 150 families), private listening tested on families' own phones, and the first Spanish stories.

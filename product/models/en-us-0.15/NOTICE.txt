@@ -1,0 +1,4 @@
+Speech model: vosk-model-small-en-us-0.15
+(c) 2020 Alpha Cephei Inc, Apache License 2.0. From https://alphacephei.com/vosk/models (SHA-256 of the original zip: 30f26242c4eb449f948e42cb302dd7a686cb29a3423a8367f99ff41780942498).
+Changed by Hearth (product/tools/build-speech.mjs): the general language model (graph/Gr.fst) is left out, and its word
+list is written to graph/words.txt; repacked as a .tar.gz in parts.

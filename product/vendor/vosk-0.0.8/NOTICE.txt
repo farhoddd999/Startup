@@ -1,0 +1,5 @@
+Vosk speech recognition engine for the browser
+From vosk-browser@0.0.8, https://github.com/ccoreilly/vosk-browser, (c) Ciaran O'Reilly, Apache License 2.0.
+Built on Vosk (https://alphacephei.com/vosk, (c) Alpha Cephei Inc, Apache License 2.0) and Kaldi (https://kaldi-asr.org, Apache License 2.0).
+Changed by Hearth (product/tools/build-speech.mjs): WebAssembly moved to its own file; the model download checks every
+part against its SHA-256 and reports progress; the async helper stops after a failure.

@@ -1,0 +1,22 @@
+{
+  "model": "vosk-model-small-en-us-0.15 (without the general language model)",
+  "license": "Apache-2.0",
+  "source": "https://alphacephei.com/vosk/models",
+  "sourceSha256": "30f26242c4eb449f948e42cb302dd7a686cb29a3423a8367f99ff41780942498",
+  "format": "tar.gz",
+  "size": 28385229,
+  "sha256": "8c978fddc9a2700115edf848777eb88899b5662ab2fa78e08daab345c67d81be",
+  "unpacked": 49148250,
+  "parts": [
+    {
+      "file": "part-0.bin",
+      "size": 20971520,
+      "sha256": "44f635166ccce93af3e15ff5295c5dffaab1b9ecd09c3ec39426d401b5647f42"
+    },
+    {
+      "file": "part-1.bin",
+      "size": 7413709,
+      "sha256": "c8cec69e24a7c018728cdec7196b3d345ff4d58c56ede595ba656cf251eee8bf"
+    }
+  ]
+}

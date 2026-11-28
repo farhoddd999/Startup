@@ -12,6 +12,7 @@ This is our written information security programme. It's short on purpose: Heart
 | Reading progress, warm-up words, stickers, settings | The parent's phone only | The parent | Until "Start over" |
 | Recordings of the parent reading (may include the child's voice) | The parent's phone only (IndexedDB) | The parent | Until deleted: per story, all at once in Settings, or "Start over" |
 | Sound files made from recordings | Made on the phone; leave only when the parent sends them | Whoever the parent sends them to | Outside our control once sent |
+| Speech pack (Hearth's on-device speech model) | The parent's phone, if they download it. Same for everyone: no personal information | The parent | Until removed in Settings |
 | Speech while practising | Private listening: processed on the device, never sent. Browser speech service (only after the parent says yes): processed by the browser maker | Private: nobody. Service: the browser maker | Hearth keeps nothing |
 | Story requests | Our story server, passed to Anthropic's API: reading step and interests only, **never names** | Our server (in memory), Anthropic | Not stored by us; Anthropic per its API terms |
 | Feedback and check-ins | Wherever the tester sends them (usually our contact inbox) | The Hearth team | Text: until the testing round's report is written. Voice messages: deleted once transcribed into the tracker |
@@ -27,7 +28,9 @@ Hearth is for adults. Children don't use it on their own and don't have accounts
 ## 3. Controls in place
 
 - **Data minimisation by design:** no server-side store of family data; names never leave the phone (stories come back with placeholders).
-- **No third-party code:** the app and website load only our own files. Content Security Policy: scripts only from our own origin, no inline scripts, no eval; WebAssembly is not enabled.
+- **No third-party code:** the app and website load only our own files. Content Security Policy: scripts only from our own origin, no inline scripts, no eval.
+- **Speech engine isolation:** the speech pack's engine (WebAssembly) runs in a dedicated worker served from `/product/vendor/` with its own policy: it may compile WebAssembly and build functions (`'wasm-unsafe-eval' 'unsafe-eval'`), but has `default-src 'none'`, may only fetch from our own origin, and has no access to the page. The app's policy does not allow eval.
+- **Speech pack integrity:** built reproducibly from pinned sources (npm package at an exact version with lockfile integrity; model zip checked against a pinned SHA-256). Every part carries a SHA-256 in its manifest, and the worker refuses parts that don't match or that come from another origin.
 - **Transport:** HTTPS only (`upgrade-insecure-requests`, and `Strict-Transport-Security` for a year).
 - **Isolation:** `X-Frame-Options: SAMEORIGIN`, `Cross-Origin-Opener-Policy` and `Cross-Origin-Resource-Policy: same-origin`; microphone allowed only for our own origin; other powerful features switched off by `Permissions-Policy`.
 - **Story server:** same-origin check, JSON only, size limits, input allowlists, rate limits (5 per 10 minutes and 60 per hour per address), output validated as decodable and free of markup before it reaches a phone. The API key lives only in the hosting provider's environment variables.
@@ -45,7 +48,8 @@ Only named Hearth team members can reach the contact inbox, the tester tracker, 
 |---|---|---|
 | Hosting provider (Cloudflare or Vercel) | Website and app files; request logs | Hosting |
 | Anthropic | Story requests (step and interests, no names) | Writing new decodable stories |
-| Browser makers | Speech audio, only when the parent turns on the browser's speech service | Speech recognition on phones without private listening |
+| Browser makers | Speech audio, only when the parent turns on the browser's speech service | Speech recognition where private listening isn't possible |
+| Alpha Cephei (Vosk model and engine, open source) | Nothing: we build the speech pack from their published files and host it ourselves | Private listening on phones |
 
 Before a pilot, each programme partner gets a data processing agreement, and this list is checked again.
 
@@ -60,7 +64,8 @@ Report a security problem to the contact address on the website. We reply within
 
 ## 7. Before the first pilot
 
-- [ ] Private listening on phones (Android and iPhone)
+- [x] Private listening on phones (Hearth's speech pack), tested in Chromium
+- [ ] Speech pack confirmed on real Android phones and iPhones
 - [ ] Encryption of local storage
 - [ ] Data processing agreements with partners
 - [ ] Full privacy policy reviewed by counsel

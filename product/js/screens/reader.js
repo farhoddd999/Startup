@@ -7,7 +7,7 @@
 import { h, icon, sayButton, fmt, toast } from '../ui.js';
 import { t, getLang } from '../i18n.js';
 import { getState, update, storyRecord, saveRecording, getRecording } from '../store.js';
-import { speak, sayWord, readAloud, stopSpeaking, createRecognizer, createSimulatedReader, listeningWay, listeningStatus } from '../voice.js';
+import { speak, sayWord, readAloud, stopSpeaking, createListener, createSimulatedReader, listeningWay, privateListening } from '../voice.js';
 import { renderScene } from '../art.js';
 import { findStory, prepare, watchWords, storyWordCount, getLexicon } from '../stories.js';
 import { PageTracker, spokenTokens } from '../../engine/tracker.js';
@@ -52,18 +52,18 @@ export function render(root, { id, mode }) {
   // Voice only when this phone can listen privately, or the parent has said yes to the browser's service.
   const way = st.settings.mic === 'voice' ? listeningWay(st.settings) : null;
   const micMode = st.settings.mic === 'voice' && !way ? 'tap' : st.settings.mic;
-  if (st.settings.mic === 'voice' && !way) tellOnce(/^download/.test(listeningStatus() || '') ? t('listen_getting_ready') : t('listen_tap_for_now'));
+  if (st.settings.mic === 'voice' && !way) tellOnce(privateListening().status === 'downloading' ? t('listen_getting_ready') : t('listen_tap_for_now'));
   const results = P.pages.map(() => null);
   const seenToday = new Set();
   const started = Date.now();
-  let pageIdx = 0, tracker = null, sim = null, tickTimer = null, speaking = false, listening = false;
+  let pageIdx = 0, tracker = null, sim = null, tickTimer = null, speaking = false, listening = false, starting = false;
   let rec = null, baseCount = 0, lastTokens = 0, modelRead = null, hintFor = -1, spokeLevel3 = -1;
   let recorder = null, recordOn = false, recChunks = [];
 
   // ---- persistent voice recogniser (offset per page) ----
   if (micMode === 'voice') {
-    rec = createRecognizer({
-      local: way === 'local',
+    rec = createListener({
+      way,
       phrases: storyPhrases(P),
       onText: (fin, interim) => {
         const toks = spokenTokens(`${fin} ${interim}`);
@@ -71,7 +71,7 @@ export function render(root, { id, mode }) {
         if (speaking || !tracker) { baseCount = toks.length; return; }
         handleEvents(tracker.update(toks.slice(baseCount).join(' ')));
       },
-      onState: s => { listening = s === 'listening'; if (tracker) tracker.listening = listening; paintMic(); },
+      onState: s => { listening = s === 'listening'; starting = s === 'starting'; if (tracker) tracker.listening = listening; paintMic(); },
       // Voice blocked or unavailable here (for example, some home-screen apps on iPhone):
       // switch this phone to tap mode and say so, instead of leaving the parent stuck.
       onError: err => {
@@ -196,7 +196,7 @@ export function render(root, { id, mode }) {
     const live = micMode === 'demo' ? !!sim?.active : listening;
     micBtn.classList.toggle('live', live);
     modeChip.classList.toggle('live', live);
-    micLabel.textContent = micMode === 'tap' ? t('done') : micMode === 'demo' ? (live ? 'Demo reader' : t('read')) : (live ? t('place_listening') : t('read'));
+    micLabel.textContent = micMode === 'tap' ? t('done') : micMode === 'demo' ? (live ? 'Demo reader' : t('read')) : (live ? t('place_listening') : starting ? t('listen_starting') : t('read'));
   }
 
   // ---- tracker events → words, learner ----

@@ -17,6 +17,7 @@ const TYPES = {
   '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png',
   '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json', '.pdf': 'application/pdf', '.md': 'text/markdown; charset=utf-8',
   '.xlsx': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', '.ico': 'image/x-icon',
+  '.wasm': 'application/wasm', '.bin': 'application/octet-stream', '.wav': 'audio/wav',
 };
 
 function readBody(req, limit = 64 * 1024) {
@@ -55,11 +56,14 @@ const HEADER_RULES = [];
 for (const line of readRules('_headers')) {
   if (!line.trim() || line.trim().startsWith('#')) continue;
   if (!/^\s/.test(line)) HEADER_RULES.push({ pattern: line.trim(), headers: {} });
+  else if (HEADER_RULES.length && line.trim().startsWith('!')) HEADER_RULES.at(-1).headers[line.trim().slice(1).trim().toLowerCase()] = null;   // "! Name" detaches
   else if (HEADER_RULES.length) { const i = line.indexOf(':'); HEADER_RULES.at(-1).headers[line.slice(0, i).trim().toLowerCase()] = line.slice(i + 1).trim(); }
 }
 function headersFor(p) {
   const out = {};
-  for (const r of HEADER_RULES) if (r.pattern.endsWith('*') ? p.startsWith(r.pattern.slice(0, -1)) : p === r.pattern) Object.assign(out, r.headers);
+  for (const r of HEADER_RULES) if (r.pattern.endsWith('*') ? p.startsWith(r.pattern.slice(0, -1)) : p === r.pattern) {
+    for (const [k, v] of Object.entries(r.headers)) { if (v === null) delete out[k]; else out[k] = v; }
+  }
   return out;
 }
 

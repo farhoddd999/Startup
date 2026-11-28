@@ -5,7 +5,8 @@ import { setLang, t } from './i18n.js';
 import { getState, update, reset, subscribe } from './store.js';
 import { setLexicon } from './stories.js';
 import { enableHoldToHear, enablePressFeedback, h } from './ui.js';
-import { stopSpeaking, checkListening, listeningStatus } from './voice.js';
+import { stopSpeaking, checkListening, privateListening, listeningWay } from './voice.js';
+import { warmUpLocalSpeech } from './speech-local.js';
 import * as onboarding from './screens/onboarding.js';
 import * as home from './screens/home.js';
 import * as reader from './screens/reader.js';
@@ -113,7 +114,7 @@ function renderRail() {
         ...[['voice', 'My voice'], ['demo', 'Demo reader'], ['tap', 'Tap']].map(([id, label]) =>
           h(`button.chip${st.settings.mic === id ? '.on' : ''}`, { onclick: () => {
             // Same rule as on the phone: the browser's online service listens only after a yes.
-            if (id === 'voice' && listeningStatus() !== 'on' && !getState().settings.voiceService) {
+            if (id === 'voice' && privateListening().status !== 'on' && !getState().settings.voiceService) {
               if (!confirm(t('mic_privacy'))) return;
               update(s => { s.settings.voiceService = true; });
             }
@@ -161,6 +162,14 @@ async function boot() {
   renderRail();
   route();
   if (new URLSearchParams(location.search).has('install')) openInstall();
+  // With Hearth's speech pack, start the recogniser while the parent is still on the home screen.
+  // (A nice-to-have: it must never stop the app from opening.)
+  try {
+    if (getState().settings.mic === 'voice' && listeningWay(getState().settings) === 'phone') {
+      const later = fn => (window.requestIdleCallback ? window.requestIdleCallback(fn, { timeout: 3000 }) : setTimeout(fn, 1500));
+      later(() => { warmUpLocalSpeech().catch(() => {}); });
+    }
+  } catch { /* ignore */ }
   if (!isFramed && 'serviceWorker' in navigator && location.protocol.startsWith('http')) {
     const hadController = !!navigator.serviceWorker.controller;
     navigator.serviceWorker.addEventListener('controllerchange', () => { if (hadController) updateReady = true; });

@@ -4,7 +4,8 @@ import { h, icon, toast } from '../ui.js';
 import { t, LANGS, setLang } from '../i18n.js';
 import { getState, update, reset, recordingsSummary, deleteAllRecordings } from '../store.js';
 import { sizeLabel } from '../voicefile.js';
-import { recognitionAvailable, requestMic, checkListening, listeningStatus, installListening } from '../voice.js';
+import { recognitionAvailable, requestMic, checkListening, privateListening, installPrivate, canListen } from '../voice.js';
+import { speechPackSize, onSpeechProgress, removeLocalSpeech } from '../speech-local.js';
 import { tabbar } from './home.js';
 import { go, back } from '../router.js';
 import { openFeedback } from '../feedback.js';
@@ -22,33 +23,56 @@ export function render(root) {
   const radio = h('div.radio', [['voice', t('mic_mode_voice')], ['tap', t('mic_mode_tap')], ['demo', t('mic_mode_demo')]].map(([id, label]) =>
     h(`button${st.settings.mic === id ? '.on' : ''}`, {
       onclick: async e => {
-        if (id === 'voice' && !(recognitionAvailable() && await requestMic())) { toast(t('no_mic')); return; }
+        if (id === 'voice' && !(canListen() && await requestMic())) { toast(t('no_mic')); return; }
         update(s => { s.settings.mic = id; });
         [...radio.children].forEach(c => c.classList.toggle('on', c === e.currentTarget));
       },
     }, label)));
-  // private listening: what this phone can do, and the parent's choice about the browser's service
+  // private listening: what this device can do, the download, and the parent's choice about the browser's service
   const listen = h('div.set-group.listen-group');
-  function drawListen(status = listeningStatus()) {
+  let packSize = '', offProgress = null;
+  speechPackSize().then(n => { if (n) { packSize = sizeLabel(n); drawListen(); } });
+  function drawListen() {
+    offProgress?.(); offProgress = null;
     listen.innerHTML = '';
-    if (!recognitionAvailable()) { listen.append(h('div.set-row', h('div.txt', t('listen_title'), h('small', t('mic_none'))))); return; }
-    const row = h('div.set-row.listen-row', h('div.txt', t('listen_title'),
-      h('small', status === 'on' ? t('listen_on') : status === 'download' ? t('listen_dl') : status === 'downloading' ? t('listen_downloading') : status === 'none' ? t('listen_none') : t('mic_checking'))));
+    if (!canListen()) { listen.append(h('div.set-row', h('div.txt', t('listen_title'), h('small', t('mic_none'))))); return; }
+    const { status, kind } = privateListening();
+    const pack = kind === 'phone';
+    const small = h('small', status === 'on' ? (pack ? t('listen_on_pack') : t('listen_on'))
+      : status === 'download' ? (pack ? t('listen_dl_pack', { size: packSize || t('size_about_30') }) : t('listen_dl'))
+      : status === 'downloading' ? t('listen_downloading') : status === 'none' ? t('listen_none') : t('mic_checking'));
+    const row = h('div.set-row.listen-row', h('div.txt', t('listen_title'), small));
     if (status === 'on') row.prepend(h('span.listen-ok', { 'aria-hidden': 'true' }, icon('check')));
-    if (status === 'download') row.append(h('button.btn.dark.small-btn', { type: 'button', onclick: async () => {
-      drawListen('downloading');
-      const ok = await installListening();
-      drawListen(await checkListening('en-US', { fresh: true }));
-      if (ok) toast(t('listen_ready'), 4200);
-    } }, t('listen_get')));
+    if (status === 'download') row.append(h('button.btn.dark.small-btn.listen-get', { type: 'button', onclick: () => {
+      installPrivate(kind).then(async ok => {
+        if (kind === 'browser') await checkListening('en-US', { fresh: true });
+        toast(t(ok ? 'listen_ready' : 'listen_failed'), 4800);
+        if (listen.isConnected) drawListen();
+      });
+      drawListen();
+    } }, pack && packSize ? t('listen_get_size', { size: packSize }) : t('listen_get')));
+    if (status === 'downloading' && pack) {
+      offProgress = onSpeechProgress(({ loaded, total }) => {
+        if (total) small.textContent = t('listen_progress', { pct: Math.min(100, Math.round(loaded / total * 100)) });
+      });
+    }
     listen.append(row);
-    if (status !== 'on') {
+    if (status === 'on' && pack) {
+      listen.append(h('div.set-row', h('div.txt', t('listen_remove'), h('small', t('listen_remove_sub'))),
+        h('button.btn.ghost.small-btn.listen-remove', { type: 'button', onclick: async () => {
+          if (!confirm(t('listen_remove_confirm'))) return;
+          await removeLocalSpeech();
+          toast(t('listen_removed'), 3600);
+          drawListen();
+        } }, t('remove'))));
+    }
+    if (status !== 'on' && recognitionAvailable()) {
       listen.append(h('div.set-row', h('div.txt', t('service'), h('small', t('service_sub'))),
         toggle(getState().settings.voiceService, () => update(s => { s.settings.voiceService = !s.settings.voiceService; }), t('service'))));
     }
   }
   drawListen();
-  checkListening('en-US', { fresh: true }).then(s => drawListen(s));
+  checkListening('en-US', { fresh: true }).then(() => drawListen());
 
   const code = h('input.small-input', { value: st.settings.program, placeholder: 'RIVER-24', maxlength: 12 });
   const joined = h('small');
@@ -146,5 +170,5 @@ export function render(root) {
     h('p.fb-build', `${t('test_version')} · Hearth ${BUILD.version} · build ${BUILD.build} · ${BUILD.date}`),
     tabbar('settings'),
   ));
-  return offInstall;
+  return () => { offInstall(); offProgress?.(); };
 }

@@ -4,6 +4,7 @@
 
 import { getLang } from './i18n.js';
 import { simulatePage } from '../engine/simulate.js';
+import { localSpeechSupported, localSpeechState, installLocalSpeech, createLocalRecognizer } from './speech-local.js';
 
 // ---- text to speech ---------------------------------------------------------
 const synth = typeof window !== 'undefined' ? window.speechSynthesis : null;
@@ -158,13 +159,48 @@ export async function installListening(lang = 'en-US') {
 }
 
 /**
- * How this phone will listen, given the parent's choices:
- * 'local' (on the phone), 'cloud' (the browser's online service, only with a yes), or null (tap).
+ * How this device will listen, given the parent's choices:
+ *   'local'  the browser's own on-device recogniser (Chrome on computers)
+ *   'phone'  Hearth's speech pack, running on the phone (after a one-time download)
+ *   'cloud'  the browser's online service, only after a yes
+ *   null     nothing listens: tap mode
  */
 export function listeningWay(settings, lang = 'en-US') {
-  if (!SR) return null;
-  if (listeningStatus(lang) === 'on') return 'local';
-  return settings?.voiceService ? 'cloud' : null;
+  if (SR && listeningStatus(lang) === 'on') return 'local';
+  if (localSpeechState() === 'ready') return 'phone';
+  if (SR && settings?.voiceService) return 'cloud';
+  return null;
+}
+
+/**
+ * Private listening, whichever way this device can do it.
+ * status: 'on' | 'downloading' | 'download' | 'none' | null (still checking);
+ * kind: 'browser' (the browser's own) | 'phone' (Hearth's speech pack).
+ * Where both are possible, the browser's own is preferred: it's smaller and nothing comes from us.
+ */
+export function privateListening(lang = 'en-US') {
+  const b = SR ? listeningStatus(lang) : 'none';
+  const p = localSpeechState();
+  if (b === 'on') return { status: 'on', kind: 'browser' };
+  if (p === 'ready') return { status: 'on', kind: 'phone' };
+  if (b === 'downloading') return { status: 'downloading', kind: 'browser' };
+  if (p === 'downloading') return { status: 'downloading', kind: 'phone' };
+  if (b === 'download') return { status: 'download', kind: 'browser' };
+  if (b === null) return { status: null, kind: null };
+  if (p === 'download') return { status: 'download', kind: 'phone' };
+  return { status: 'none', kind: null };
+}
+
+/** Start the one-time download for this kind of private listening. Resolves true when ready. */
+export const installPrivate = (kind, lang = 'en-US') => (kind === 'phone' ? installLocalSpeech() : installListening(lang));
+
+/** Can this device listen in any way at all (privately, or through the browser's service)? */
+export const canListen = () => !!SR || localSpeechSupported();
+
+/** A recogniser for the given way of listening; same interface either way. */
+export function createListener({ way, ...opts }) {
+  if (way === 'phone') return createLocalRecognizer(opts);
+  return createRecognizer({ ...opts, local: way === 'local' });
 }
 
 /**

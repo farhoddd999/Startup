@@ -55,9 +55,11 @@ export function composeFeedback({ face, chips = [], text = '', voice = false, su
 /** How Hearth follows this tester, in words the team can match to a problem. */
 export function listeningLabel(st = getState()) {
   if (st.settings.mic !== 'voice') return st.settings.mic;
-  if (!recognitionAvailable()) return 'voice (no speech recognition in this browser, so tap)';
   const way = listeningWay(st.settings);
-  return way === 'local' ? 'voice, private listening on the phone' : way === 'cloud' ? 'voice, browser speech service' : 'voice, not ready yet, so tap';
+  if (way === 'local') return 'voice, private listening (the browser’s own, on the device)';
+  if (way === 'phone') return 'voice, private listening (Hearth’s speech pack, on the phone)';
+  if (way === 'cloud') return 'voice, browser speech service';
+  return recognitionAvailable() ? 'voice, not ready yet, so tap' : 'voice, nothing to listen with yet, so tap';
 }
 
 /** The lines at the bottom of every message: build, screen, language, device. Never names. */

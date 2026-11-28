@@ -4,7 +4,9 @@
 import { h, icon, sayButton, toast } from '../ui.js';
 import { t, setLang, LANGS, getLang } from '../i18n.js';
 import { getState, update } from '../store.js';
-import { speak, createRecognizer, recognitionAvailable, requestMic, createSimulatedReader, checkListening, listeningStatus, installListening, listeningWay } from '../voice.js';
+import { speak, createRecognizer, recognitionAvailable, requestMic, createSimulatedReader, checkListening, listeningStatus, listeningWay, privateListening, installPrivate, createListener, canListen } from '../voice.js';
+import { speechPackSize } from '../speech-local.js';
+import { sizeLabel } from '../voicefile.js';
 import { renderScene, SKIN, HAIR, HAIR_STYLES } from '../art.js';
 import { createPlacement, createLearner, PLACEMENT_LADDER } from '../../engine/learner.js';
 import { spokenTokens, similarity } from '../../engine/tracker.js';
@@ -174,26 +176,34 @@ function mic(root, i) {
   };
   const button = (cls, label, ic, onclick) => h(`button.btn.${cls}`, { say: label, onclick }, icon(ic), h('span.grow', label));
   const others = () => [button('ghost', t('mic_tap'), 'hand', () => done('tap')), button('ghost', t('mic_demo'), 'play', () => done('demo'))];
-  let said = false;
-  function draw(status) {
+  let said = false, size = '';
+  speechPackSize().then(n => { if (n) { size = sizeLabel(n); redraw(); } });
+  // The download runs in the background; until it's ready, Hearth uses tapping.
+  const getPrivate = kind => {
+    installPrivate(kind).then(ok => toast(t(ok ? 'listen_ready' : 'listen_failed'), 4800));
+    toast(t('listen_getting_ready'), 5200);
+    ask();
+  };
+  function redraw() { draw(privateListening()); }
+  function draw({ status, kind }) {
     body.innerHTML = '';
     body.append(h('div.hero-art', { html: art }), h('p', { style: { fontSize: '19px' } }, t('mic_body')));
     let note = '';
-    if (!recognitionAvailable()) {
+    if (!canListen()) {
       note = t('mic_none');
       body.append(h('p.note.mic-privacy', { say: note }, note), button('primary', t('mic_tap'), 'hand', () => done('tap')), button('ghost', t('mic_demo'), 'play', () => done('demo')));
     } else if (status === 'on') {
       note = t('mic_private');
       body.append(h('p.note.mic-privacy.private', { say: note }, icon('check'), ' ', note), button('primary', t('mic_allow'), 'mic', () => ask()), ...others());
-    } else if (status === 'download' || status === 'downloading') {
+    } else if ((status === 'download' || status === 'downloading') && kind === 'browser') {
       note = t('mic_private_dl');
+      body.append(h('p.note.mic-privacy.private', { say: note }, note), button('primary', t('mic_allow_private'), 'mic', () => getPrivate('browser')), ...others());
+    } else if (status === 'download' || status === 'downloading') {
+      // Hearth's own speech pack: say how big it is, and that Wi-Fi is best.
+      note = t('mic_private_pack', { size: size || t('size_about_30') });
       body.append(h('p.note.mic-privacy.private', { say: note }, note),
-        button('primary', t('mic_allow_private'), 'mic', () => {
-          // The download runs in the background; until it's ready, Hearth uses tapping.
-          installListening().then(ok => { if (ok) toast(t('listen_ready'), 4200); });
-          toast(t('listen_getting_ready'), 5200);
-          ask();
-        }), ...others());
+        button('primary', size ? t('mic_allow_pack', { size }) : t('mic_allow_private'), 'mic', () => getPrivate('phone')),
+        ...others());
     } else if (status === 'none') {
       note = t('mic_privacy');
       body.append(h('p.note.mic-privacy', { say: note }, note), button('primary', t('mic_allow_service'), 'mic', () => ask({ service: true })), ...others());
@@ -203,8 +213,8 @@ function mic(root, i) {
     }
     if (!said) { said = true; narrate(`${t('mic_say')} ${note}`); }
   }
-  draw(recognitionAvailable() ? listeningStatus() : 'none');
-  if (recognitionAvailable() && listeningStatus() === null) checkListening().then(draw);
+  redraw();
+  if (privateListening().status === null) checkListening().then(redraw);
   root.append(frame(i, 'mic_q', 'mic_say', body, { onNext: false }));
 }
 
@@ -260,7 +270,7 @@ export function placement(root) {
     const way = mode === 'voice' ? listeningWay(getState().settings) : null;
     if (way) {
       status.append(h('span.pulse'), t('place_listening'));
-      rec = createRecognizer({ local: way === 'local', phrases: [{ text: probe.word }], onText: listenFor, onError: () => { status.innerHTML = ''; } });
+      rec = createListener({ way, phrases: [{ text: probe.word }], onText: listenFor, onError: () => { status.innerHTML = ''; } });
       rec?.start();
       timer = setTimeout(() => skipBtn.classList.add('primary'), 7000);
     } else if (mode === 'demo') {
