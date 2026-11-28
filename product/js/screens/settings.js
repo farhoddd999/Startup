@@ -5,7 +5,7 @@ import { t, LANGS, setLang } from '../i18n.js';
 import { getState, update, reset, recordingsSummary, deleteAllRecordings } from '../store.js';
 import { sizeLabel } from '../voicefile.js';
 import { recognitionAvailable, requestMic, checkListening, privateListening, installPrivate, canListen } from '../voice.js';
-import { speechPackSize, onSpeechProgress, removeLocalSpeech } from '../speech-local.js';
+import { speechPackSize, onSpeechProgress, removeLocalSpeech, onMobileData } from '../speech-local.js';
 import { tabbar } from './home.js';
 import { go, back } from '../router.js';
 import { openFeedback } from '../feedback.js';
@@ -38,7 +38,7 @@ export function render(root) {
     if (!canListen()) { listen.append(h('div.set-row', h('div.txt', t('listen_title'), h('small', t('mic_none'))))); return; }
     const { status, kind } = privateListening();
     const pack = kind === 'phone';
-    const small = h('small', status === 'on' ? (pack ? t('listen_on_pack') : t('listen_on'))
+    const small = h('small', { role: status === 'downloading' ? 'status' : null }, status === 'on' ? (pack ? t('listen_on_pack') : t('listen_on'))
       : status === 'download' ? (pack ? t('listen_dl_pack', { size: packSize || t('size_about_30') }) : t('listen_dl'))
       : status === 'downloading' ? t('listen_downloading') : status === 'none' ? t('listen_none') : t('mic_checking'));
     const row = h('div.set-row.listen-row', h('div.txt', t('listen_title'), small));
@@ -52,11 +52,13 @@ export function render(root) {
       drawListen();
     } }, pack && packSize ? t('listen_get_size', { size: packSize }) : t('listen_get')));
     if (status === 'downloading' && pack) {
-      offProgress = onSpeechProgress(({ loaded, total }) => {
-        if (total) small.textContent = t('listen_progress', { pct: Math.min(100, Math.round(loaded / total * 100)) });
+      offProgress = onSpeechProgress(({ loaded, total, unpacking }) => {
+        if (unpacking) small.textContent = t('listen_unpacking');
+        else if (total) small.textContent = t('listen_progress', { pct: Math.min(100, Math.round(loaded / total * 100)) });
       });
     }
     listen.append(row);
+    if (status === 'download' && pack && onMobileData()) listen.append(h('p.note.mobile-data', t('listen_mobile_data', { size: packSize || t('size_about_30') })));
     if (status === 'on' && pack) {
       listen.append(h('div.set-row', h('div.txt', t('listen_remove'), h('small', t('listen_remove_sub'))),
         h('button.btn.ghost.small-btn.listen-remove', { type: 'button', onclick: async () => {

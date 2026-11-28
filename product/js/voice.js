@@ -4,6 +4,7 @@
 
 import { getLang } from './i18n.js';
 import { simulatePage } from '../engine/simulate.js';
+import { openMic } from './mic.js';
 import { localSpeechSupported, localSpeechState, installLocalSpeech, createLocalRecognizer } from './speech-local.js';
 
 // ---- text to speech ---------------------------------------------------------
@@ -263,8 +264,7 @@ export function createRecognizer({ onText, onState, onError, lang = 'en-US', loc
 export async function requestMic() {
   try {
     if (!navigator.mediaDevices?.getUserMedia) return !!SR;
-    const s = await navigator.mediaDevices.getUserMedia({ audio: true });
-    s.getTracks().forEach(t => t.stop());
+    (await openMic()).close();   // borrow and give back the shared microphone: just the permission question
     return true;
   } catch { return false; }
 }

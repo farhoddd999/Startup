@@ -5,7 +5,7 @@ import { h, icon, sayButton, toast } from '../ui.js';
 import { t, setLang, LANGS, getLang } from '../i18n.js';
 import { getState, update } from '../store.js';
 import { speak, createRecognizer, recognitionAvailable, requestMic, createSimulatedReader, checkListening, listeningStatus, listeningWay, privateListening, installPrivate, createListener, canListen } from '../voice.js';
-import { speechPackSize } from '../speech-local.js';
+import { speechPackSize, onMobileData } from '../speech-local.js';
 import { sizeLabel } from '../voicefile.js';
 import { renderScene, SKIN, HAIR, HAIR_STYLES } from '../art.js';
 import { createPlacement, createLearner, PLACEMENT_LADDER } from '../../engine/learner.js';
@@ -202,6 +202,7 @@ function mic(root, i) {
       // Hearth's own speech pack: say how big it is, and that Wi-Fi is best.
       note = t('mic_private_pack', { size: size || t('size_about_30') });
       body.append(h('p.note.mic-privacy.private', { say: note }, note),
+        onMobileData() ? h('p.note.mobile-data', t('listen_mobile_data', { size: size || t('size_about_30') })) : null,
         button('primary', size ? t('mic_allow_pack', { size }) : t('mic_allow_private'), 'mic', () => getPrivate('phone')),
         ...others());
     } else if (status === 'none') {

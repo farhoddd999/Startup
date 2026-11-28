@@ -7,12 +7,15 @@
 // site: the worker checks every part of the pack against its SHA-256 before use, and
 // the worker's own security policy lets it reach nothing but this site.
 
+import { openMic } from './mic.js';
+
 const BASE = new URL('../', import.meta.url);
-const ENGINE_URL = new URL('vendor/vosk-0.0.8/vosk-worker.js', BASE).href;
+const ENGINE_URL = new URL('vendor/vosk-0.0.8-h2/vosk-worker.js', BASE).href;
 const MODEL_URL = new URL('models/en-us-0.15/manifest.json', BASE).href;
 const MODEL_ID = 'en-us-0.15';
 const FLAG = 'hearth.speech';          // localStorage: which speech pack is ready on this phone
-const STORE = '/vosk';                 // the worker keeps the unpacked pack in this IndexedDB database
+const STORE = '/vosk';
+const STALL_MS = 120000;                 // the worker keeps the unpacked pack in this IndexedDB database
 
 let engine = null;                     // { worker, ready: Promise<boolean> } for this visit
 let installing = null;                 // Promise<boolean> while a download runs
@@ -20,6 +23,15 @@ const progressListeners = new Set();
 let lastProgress = null;
 
 const hasWindow = typeof window !== 'undefined';
+
+// iPhones can start sound processing paused when it isn't begun straight from a tap.
+// Any tap or key press brings paused listening back.
+const contexts = new Set();
+if (hasWindow) {
+  const wake = () => contexts.forEach(c => { if (c.state === 'suspended') c.resume().catch(() => {}); });
+  document.addEventListener('pointerdown', wake, { capture: true, passive: true });
+  document.addEventListener('keydown', wake, { capture: true });
+}
 /** Can this browser run the recogniser at all? */
 export function localSpeechSupported() {
   if (!hasWindow) return false;
@@ -35,6 +47,12 @@ export function localSpeechState() {
   if (!localSpeechSupported()) return 'none';
   if (installing) return 'downloading';
   return readFlag()?.model === MODEL_ID ? 'ready' : 'download';
+}
+
+/** Is this phone on mobile data (or asking to save data)? Not every browser can tell. */
+export function onMobileData() {
+  const c = hasWindow ? navigator.connection : null;
+  return !!(c && (c.saveData || c.type === 'cellular'));
 }
 
 /** The speech pack's download size, from its manifest (a tiny file on our own site). */
@@ -54,15 +72,21 @@ function startEngine() {
   const worker = new Worker(ENGINE_URL);
   const listeners = new Set();
   worker.addEventListener('message', e => listeners.forEach(fn => fn(e.data || {})));
+  let lastSign = Date.now(), watchdog = null;
   const ready = new Promise(resolve => {
+    const finish = ok => { clearInterval(watchdog); resolve(ok); };
     const off = msg => {
-      if (msg.event === 'progress') { lastProgress = { loaded: msg.loaded, total: msg.total }; progressListeners.forEach(fn => fn(lastProgress)); }
-      if (msg.event === 'load') { listeners.delete(off); resolve(!!msg.result); }
-      if (msg.event === 'error' && !msg.recognizerId) { listeners.delete(off); resolve(false); }
+      lastSign = Date.now();
+      if (msg.event === 'progress') { lastProgress = { loaded: msg.loaded, total: msg.total, unpacking: !!msg.unpacking }; progressListeners.forEach(fn => fn(lastProgress)); }
+      if (msg.event === 'load') { listeners.delete(off); finish(!!msg.result); }
+      if (msg.event === 'error' && !msg.recognizerId) { listeners.delete(off); finish(false); }
     };
     listeners.add(off);
     // A failure inside the worker (a refused part, say) is handled here: Hearth goes back to tapping.
-    worker.addEventListener('error', e => { e.preventDefault(); resolve(false); });
+    worker.addEventListener('error', e => { e.preventDefault(); finish(false); });
+    // A download that stops moving (a dropped connection that never errors) gives up after
+    // two minutes of silence, so the parent isn't left watching "Downloading" forever.
+    watchdog = setInterval(() => { if (Date.now() - lastSign > STALL_MS) finish(false); }, 5000);
   });
   worker.postMessage({ action: 'set', key: 'logLevel', value: -1 });
   worker.postMessage({ action: 'load', modelUrl: MODEL_URL });
@@ -106,7 +130,8 @@ export function installLocalSpeech() {
     if (ok) {
       writeFlag({ model: MODEL_ID, at: Date.now() });
       // Ask the browser to keep the pack, so it isn't cleared when the phone is short of space.
-      try { await navigator.storage?.persist?.(); } catch { /* ignore */ }
+      // (Not in Firefox, which turns this into a permission question that would only confuse.)
+      if (!/Firefox\//.test(navigator.userAgent)) { try { await navigator.storage?.persist?.(); } catch { /* ignore */ } }
     }
     return ok;
   });
@@ -139,7 +164,7 @@ const stripUnk = s => String(s || '').replace(/\[unk\]/g, ' ').replace(/\s+/g, '
 export function createLocalRecognizer({ onText, onState, onError, phrases = [] } = {}) {
   if (localSpeechState() !== 'ready') return null;
   const grammar = JSON.stringify(grammarFor(phrases));
-  let wanted = false, carried = '', stream = null, ctx = null, node = null, src = null, sink = null, id = null, listener = null;
+  let wanted = false, carried = '', mic = null, ctx = null, node = null, src = null, sink = null, id = null, listener = null;
 
   async function start() {
     if (wanted) return;
@@ -148,12 +173,13 @@ export function createLocalRecognizer({ onText, onState, onError, phrases = [] }
     onState?.('starting');
     const eng = startEngine();
     try {
-      stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+      mic = await openMic();
     } catch (e) { wanted = false; onError?.(e?.name === 'NotAllowedError' ? 'not-allowed' : 'local-failed'); return; }
     if (!(await eng.ready)) { cleanup(); wanted = false; onError?.('local-unavailable'); return; }
     if (!wanted) { cleanup(); return; }
     const AC = window.AudioContext || window.webkitAudioContext;
     ctx = new AC();
+    contexts.add(ctx);
     id = crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2);
     listener = msg => {
       if (msg.recognizerId !== id) return;
@@ -166,7 +192,7 @@ export function createLocalRecognizer({ onText, onState, onError, phrases = [] }
     };
     eng.listeners.add(listener);
     eng.worker.postMessage({ action: 'create', recognizerId: id, sampleRate: ctx.sampleRate, grammar });
-    src = ctx.createMediaStreamSource(stream);
+    src = ctx.createMediaStreamSource(mic.stream);
     // ScriptProcessor works on every phone browser; the sound goes to the worker only.
     node = ctx.createScriptProcessor(4096, 1, 1);
     node.onaudioprocess = e => {
@@ -184,10 +210,10 @@ export function createLocalRecognizer({ onText, onState, onError, phrases = [] }
 
   function cleanup() {
     try { node && (node.onaudioprocess = null); src?.disconnect(); node?.disconnect(); sink?.disconnect(); } catch { /* ignore */ }
-    stream?.getTracks().forEach(t => t.stop());
-    try { ctx?.close(); } catch { /* ignore */ }
+    mic?.close();
+    if (ctx) { contexts.delete(ctx); try { ctx.close(); } catch { /* ignore */ } }
     if (engine && id) { engine.worker.postMessage({ action: 'remove', recognizerId: id }); if (listener) engine.listeners.delete(listener); }
-    stream = ctx = node = src = sink = null; id = null; listener = null;
+    mic = ctx = node = src = sink = null; id = null; listener = null;
   }
 
   function stop() {

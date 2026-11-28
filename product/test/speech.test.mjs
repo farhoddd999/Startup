@@ -38,11 +38,11 @@ test('the speech pack on disk matches its manifest, part by part', () => {
 });
 
 test('the engine ships with its licence and notice', () => {
-  for (const d of ['vendor/vosk-0.0.8', 'models/en-us-0.15']) {
+  for (const d of ['vendor/vosk-0.0.8-h2', 'models/en-us-0.15']) {
     assert.match(fs.readFileSync(path.join(APP, d, 'LICENSE.txt'), 'utf8'), /Apache License\s+Version 2\.0/);
     assert.ok(fs.readFileSync(path.join(APP, d, 'NOTICE.txt'), 'utf8').length > 100);
   }
-  const worker = fs.readFileSync(path.join(APP, 'vendor/vosk-0.0.8/vosk-worker.js'), 'latin1');
+  const worker = fs.readFileSync(path.join(APP, 'vendor/vosk-0.0.8-h2/vosk-worker.js'), 'latin1');
   assert.ok(worker.includes('wasmBinaryFile="vosk.wasm"'), 'the engine is loaded from its own file, not a data string');
   assert.ok(worker.includes('failed its check'), 'the model download checks every part');
   assert.ok(!/https?:\/\/(?!github\.com\/ccoreilly)[a-z0-9.-]+\.[a-z]{2,}\//i.test(worker.slice(0, 400)), 'no third-party address in the header');

@@ -6,8 +6,8 @@
 //      https://alphacephei.com/vosk/models, checked against its SHA-256 below.
 //
 // Output (served from our own site, nothing from anyone else's):
-//   product/vendor/vosk-0.0.8/vosk-worker.js   the engine's worker, as a real file
-//   product/vendor/vosk-0.0.8/vosk.wasm        the engine itself
+//   product/vendor/vosk-0.0.8-h2/vosk-worker.js   the engine's worker, as a real file
+//   product/vendor/vosk-0.0.8-h2/vosk.wasm        the engine itself
 //   product/models/<model>/manifest.json       the model's parts and their SHA-256
 //   product/models/<model>/part-N.bin          the model, a .tar.gz cut into parts
 //
@@ -31,7 +31,9 @@ import { fileURLToPath } from 'node:url';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const APP = path.join(HERE, '..');
-const ENGINE = { name: 'vosk-browser', version: '0.0.8', dir: path.join(APP, 'vendor', 'vosk-0.0.8') };
+// The folder name changes whenever the built worker changes (it's cached for good on phones).
+const ENGINE = { name: 'vosk-browser', version: '0.0.8', folder: 'vosk-0.0.8-h2' };
+ENGINE.dir = path.join(APP, 'vendor', ENGINE.folder);
 const MODEL = {
   name: 'vosk-model-small-en-us-0.15',
   zipSha256: '30f26242c4eb449f948e42cb302dd7a686cb29a3423a8367f99ff41780942498',
@@ -82,6 +84,10 @@ function buildEngine() {
 }
 
 // The replacement download: a manifest, then each part, each checked before it is written.
+// The replacement download: a manifest, then each part, each checked before it is written.
+// Progress is reported every 256 KB (on a slow connection a 20 MB part is a long wait).
+// Parts are fetched with no-store: the engine keeps its own unpacked copy, so the browser
+// needn't keep a second 28 MB copy in its cache.
 const DOWNLOAD = `function download(url,path){return async(function*(){`
   + `const lastSlashIdx=path.lastIndexOf("/");const dir=path.substring(0,lastSlashIdx);if(dir!==""){FS.mkdirTree(dir);}`
   + `const base=new URL(url);`
@@ -90,18 +96,24 @@ const DOWNLOAD = `function download(url,path){return async(function*(){`
   + `const manifest=yield mres.json();`
   + `if(!manifest||!Array.isArray(manifest.parts)||!manifest.parts.length||!/^[0-9a-f]{64}$/.test(manifest.sha256||"")){throw new Error("The speech model's list of parts is not valid")}`
   + `const hex=b=>Array.from(new Uint8Array(b),x=>x.toString(16).padStart(2,"0")).join("");`
-  + `const file=FS.open(path,"w");let loaded=0;`
+  + `const tell=(n,extra)=>self.postMessage(Object.assign({event:"progress",loaded:n,total:manifest.size},extra||{}));`
+  + `const file=FS.open(path,"w");let loaded=0,told=0;`
   + `try{for(const part of manifest.parts){`
   + `const pu=new URL(part.file,base);`
   + `if(pu.origin!==base.origin||!/^[\\w.-]+$/.test(part.file)){throw new Error("Speech model parts must come from this site")}`
-  + `const r=yield fetch(pu.href,{credentials:"same-origin"});`
+  + `const r=yield fetch(pu.href,{credentials:"same-origin",cache:"no-store"});`
   + `if(!r.ok){throw new Error("HTTP error! status: "+r.status)}`
-  + `const buf=yield r.arrayBuffer();`
-  + `if(buf.byteLength!==part.size||hex(yield crypto.subtle.digest("SHA-256",buf))!==part.sha256){throw new Error("A part of the speech model failed its check")}`
-  + `const bytes=new Uint8Array(buf);FS.write(file,bytes,0,bytes.length);loaded+=bytes.length;`
-  + `self.postMessage({event:"progress",loaded:loaded,total:manifest.size});`
+  + `const chunks=[];let got=0;`
+  + `if(r.body&&r.body.getReader){const reader=r.body.getReader();while(true){const rv=yield reader.read();if(rv.done){break}`
+  + `chunks.push(rv.value);got+=rv.value.length;if(got>part.size){throw new Error("A part of the speech model is too big")}`
+  + `if(loaded+got-told>=262144){told=loaded+got;tell(told);}}}`
+  + `else{const whole=new Uint8Array(yield r.arrayBuffer());chunks.push(whole);got=whole.length;}`
+  + `const bytes=new Uint8Array(got);let at=0;for(const c of chunks){bytes.set(c,at);at+=c.length;}`
+  + `if(got!==part.size||hex(yield crypto.subtle.digest("SHA-256",bytes))!==part.sha256){throw new Error("A part of the speech model failed its check")}`
+  + `FS.write(file,bytes,0,bytes.length);loaded+=bytes.length;tell(loaded);`
   + `}}finally{FS.close(file);}`
   + `if(loaded!==manifest.size){throw new Error("The speech model is incomplete")}`
+  + `tell(loaded,{unpacking:true});`
   + `})}`;
 
 // ---- 2. the model ---------------------------------------------------------------------

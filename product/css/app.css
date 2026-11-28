@@ -535,3 +535,4 @@ button, .btn, a.chip { transition: transform .14s cubic-bezier(.2, .8, .3, 1), b
 .send-rec { margin-top: 4px; }
 .voice-child { margin: 0; }
 .recs-group .rec-delete-all { min-height: 52px; justify-content: center; }
+.note.mobile-data { background: var(--gold-soft); color: var(--ink); }

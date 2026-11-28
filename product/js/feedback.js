@@ -8,6 +8,7 @@ import { getState } from './store.js';
 import { speak, stopSpeaking, recognitionAvailable, listeningWay } from './voice.js';
 import { workingStep } from '../engine/learner.js';
 import { BUILD, FEEDBACK_TO } from './config.js';
+import { openMic } from './mic.js';
 
 const FACES = [['good', '😊'], ['okay', '😐'], ['hard', '😟']];
 const CHIPS = ['helped', 'hear', 'hard', 'easy', 'child', 'confusing', 'broke'];
@@ -106,12 +107,12 @@ export function voiceRecorder({ onChange, label = t('fb_voice'), sub = t('fb_voi
   async function start() {
     stopSpeaking();
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const mic = await openMic();   // the shared microphone (see mic.js)
       const chunks = [];
-      recorder = new MediaRecorder(stream);
+      recorder = new MediaRecorder(mic.stream);
       recorder.ondataavailable = e => e.data.size && chunks.push(e.data);
       recorder.onstop = () => {
-        stream.getTracks().forEach(tr => tr.stop());
+        mic.close();
         clearTimeout(timer);
         if (chunks.length) blob = new Blob(chunks, { type: recorder?.mimeType || 'audio/webm' });
         recorder = null;

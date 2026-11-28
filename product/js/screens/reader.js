@@ -20,6 +20,7 @@ import { openFeedback } from '../feedback.js';
 import { addTricky, noteFluent } from '../wordbank.js';
 import { stickerPicker, milestoneCard, newMilestone } from '../keepsakes.js';
 import { openRecording } from '../recordings.js';
+import { openMic } from '../mic.js';
 
 let lastSession = null;   // handed to the finish screen
 /** Picture night hands its session to the same goodnight screen. */
@@ -186,6 +187,7 @@ export function render(root, { id, mode }) {
     if (micMode === 'tap') { markPageRead(); return; }
     if (micMode === 'demo') { if (sim?.active) { sim.stop(); } else if (!tracker.done) startDemo(); return; }
     if (!rec) return;
+    if (starting) return;   // still getting ready: this tap also wakes paused sound on iPhone, so just wait
     if (rec.active) { rec.stop(); listening = false; } else { baseCount = lastTokens; rec.start(); }
     tracker.listening = rec.active;
     tracker.resetClock();
@@ -419,12 +421,13 @@ export function render(root, { id, mode }) {
   async function startRecording() {
     if (recorder) return;
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      // Borrow the shared microphone: on iPhone a second capture could silence Hearth's listening.
+      const mic = await openMic();
       recChunks = [];
-      recorder = new MediaRecorder(stream);
+      recorder = new MediaRecorder(mic.stream);
       const forPage = pageIdx;
       recorder.ondataavailable = e => recChunks.push(e.data);
-      recorder.onstop = () => { stream.getTracks().forEach(tr => tr.stop()); if (recChunks.length) saveRecording(story.id, forPage, new Blob(recChunks, { type: recorder?.mimeType || 'audio/webm' })); recorder = null; };
+      recorder.onstop = () => { mic.close(); if (recChunks.length) saveRecording(story.id, forPage, new Blob(recChunks, { type: recorder?.mimeType || 'audio/webm' })); recorder = null; };
       recorder.start();
       if (!art.querySelector('.rec')) art.append(h('span.rec', icon('record'), t('recording')));
     } catch { recordOn = false; recBtn.classList?.remove('saying'); }
