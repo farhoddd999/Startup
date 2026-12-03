@@ -1,0 +1,56 @@
+# Builds Hearth's Android app for Google Play. Runs only when started by hand:
+# GitHub → Actions → "Android app (Google Play)" → Run workflow.
+#
+# Needs these repository secrets (Settings → Secrets and variables → Actions):
+#   HEARTH_KEYSTORE_BASE64     your upload key file, base64-encoded
+#   HEARTH_KEYSTORE_PASSWORD   its password
+#   HEARTH_KEY_PASSWORD        the key's password (often the same)
+#   HEARTH_KEY_ALIAS           the key's alias (for example: upload)
+# The signed app bundle (hearth.aab) appears under the run's "Artifacts", for 7 days.
+name: Android app (Google Play)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --no-audit --no-fund
+      - run: node android/generate.mjs
+      - name: Build and sign
+        env:
+          HEARTH_KEYSTORE_BASE64: ${{ secrets.HEARTH_KEYSTORE_BASE64 }}
+          HEARTH_KEYSTORE_PASSWORD: ${{ secrets.HEARTH_KEYSTORE_PASSWORD }}
+          HEARTH_KEY_PASSWORD: ${{ secrets.HEARTH_KEY_PASSWORD }}
+          HEARTH_KEY_ALIAS: ${{ secrets.HEARTH_KEY_ALIAS }}
+        run: |
+          test -n "$HEARTH_KEYSTORE_BASE64" || { echo "::error::Add the HEARTH_KEYSTORE_BASE64 secret first (see mobile/README.md)"; exit 1; }
+          export HEARTH_KEYSTORE="$RUNNER_TEMP/upload.keystore"
+          echo "$HEARTH_KEYSTORE_BASE64" | base64 -d > "$HEARTH_KEYSTORE"
+          bash android/build.sh
+      - name: Remove the key from the build machine
+        if: always()
+        run: rm -f "$RUNNER_TEMP/upload.keystore"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hearth-android
+          path: |
+            mobile/android/out/hearth.aab
+            mobile/android/out/hearth.apk
+          retention-days: 7

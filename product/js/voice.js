@@ -94,7 +94,8 @@ export function readAloud(words, { onWord, rate = 0.85 } = {}) {
 const wait = ms => new Promise(r => setTimeout(r, ms));
 
 // ---- speech recognition -----------------------------------------------------
-const SR = typeof window !== 'undefined' ? (window.SpeechRecognition || window.webkitSpeechRecognition) : null;
+// The iPhone app never uses an online speech service: only private listening, or tapping.
+const SR = typeof window !== 'undefined' && !window.Capacitor?.isNativePlatform?.() ? (window.SpeechRecognition || window.webkitSpeechRecognition) : null;
 export const recognitionAvailable = () => !!SR;
 
 // ---- private listening -----------------------------------------------------

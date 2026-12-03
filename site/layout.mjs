@@ -1,9 +1,15 @@
 // Shared page chrome for the Hearth website.
+import { readFileSync } from 'node:fs';
+
+// The store apps' identity and the site's permanent address (mobile/app.json).
+export const APP = (() => { try { return JSON.parse(readFileSync(new URL('../mobile/app.json', import.meta.url), 'utf8')); } catch { return {}; } })();
+
 export const SITE = {
   name: 'Hearth',
   // Where people reach Hearth: pilot requests, feedback, questions. Override with HEARTH_CONTACT.
   contact: process.env.HEARTH_CONTACT || 'farhodxurramov07@gmail.com',
-  url: (process.env.HEARTH_SITE_URL || '').replace(/\/$/, ''),
+  // Only a plain https address (it's written into the app's code and the store files).
+  url: ((u => (/^https:\/\/[a-z0-9.-]+(:\d+)?$/i.test(u) ? u : ''))((process.env.HEARTH_SITE_URL || APP.siteUrl || '').replace(/\/$/, ''))),
 };
 
 export const MARK = `<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 4c5.5 7 10 11.5 9.2 18.4-.6 5-4.4 8.1-9.2 8.1s-8.6-3.1-9.2-8.1C22 15.5 26.5 11 32 4z" fill="#F2C14E"/><path d="M32 14.5c2.8 3.6 5 6 4.6 9.6-.3 2.6-2.2 4.2-4.6 4.2s-4.3-1.6-4.6-4.2c-.4-3.6 1.8-6 4.6-9.6z" fill="#E8833A"/><path d="M32 33c-6.5-4.8-15.2-6.3-25-4.6v24.3c9.8-1.7 18.5-.2 25 4.6z" fill="#E8833A"/><path d="M32 33c6.5-4.8 15.2-6.3 25-4.6v24.3c-9.8-1.7-18.5-.2-25 4.6z" fill="#C9622A"/></svg>`;
@@ -88,7 +94,7 @@ ${body}
       </div>
       <div><h2 class="fh">Product</h2><ul><li><a href="/how-it-works/">How it works</a></li><li><a href="/install">Get the app</a></li><li><a href="/app/">Try it in the browser</a></li><li><a href="/stories/">Story library</a></li><li><a href="/check/">Word checker</a></li><li><a href="/dashboard/">Partner dashboard demo</a></li></ul></div>
       <div><h2 class="fh">Who it's for</h2><ul><li><a href="/families/">Families</a></li><li><a href="/families/#es">Familias (español)</a></li><li><a href="/programs/">Programs and partners</a></li><li><a href="/pilot/">Start a pilot</a></li></ul></div>
-      <div><h2 class="fh">Learn more</h2><ul><li><a href="/science/">The science</a></li><li><a href="/research/">Research and sources</a></li><li><a href="/privacy/">Privacy</a></li><li><a href="/about/">About Hearth</a></li></ul></div>
+      <div><h2 class="fh">Learn more</h2><ul><li><a href="/science/">The science</a></li><li><a href="/research/">Research and sources</a></li><li><a href="/privacy/">Privacy</a></li><li><a href="/privacy-policy/">Privacy policy</a></li><li><a href="/help/">Help</a></li><li><a href="/about/">About Hearth</a></li></ul></div>
     </div>
     <div class="footer-base"><span>© <span data-year>2026</span> Hearth. This is an early version, and we’re testing it now.</span><span>Families never pay. We don’t show ads or sell data.</span></div>
   </div>

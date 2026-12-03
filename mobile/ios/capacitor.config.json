@@ -1,0 +1,22 @@
+{
+  "appId": "org.hearthreading.app",
+  "appName": "Hearth",
+  "webDir": "www",
+  "ios": {
+    "contentInset": "never",
+    "backgroundColor": "#FFF8EE",
+    "preferredContentMode": "mobile",
+    "limitsNavigationsToAppBoundDomains": false
+  },
+  "plugins": {
+    "SplashScreen": {
+      "launchShowDuration": 600,
+      "launchAutoHide": true,
+      "backgroundColor": "#FFF8EE",
+      "showSpinner": false
+    },
+    "LocalNotifications": {
+      "iconColor": "#E8833A"
+    }
+  }
+}

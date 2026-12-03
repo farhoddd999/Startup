@@ -10,6 +10,7 @@ import { speak, stopSpeaking } from './voice.js';
 import { personalize } from '../engine/text.js';
 import { go, current } from './router.js';
 import { makeStoryAudio, audioFileName, sizeLabel } from './voicefile.js';
+import { nativeShareFile } from './native.js';
 
 export function openRecording(story) {
   stopSpeaking();
@@ -42,6 +43,7 @@ export function openRecording(story) {
     try {
       const f = await makeFile();
       // No names travel with it: a plain title, and a file name made from the story and the date.
+      if (await nativeShareFile(f, f.name, { title: t('rec_share_title') })) return;   // iPhone app
       if (navigator.canShare?.({ files: [f] })) {
         try { await navigator.share({ files: [f], title: t('rec_share_title') }); }
         catch (e) { if (e?.name !== 'AbortError') offerSave(f); }

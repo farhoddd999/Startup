@@ -170,7 +170,8 @@ async function boot() {
       later(() => { warmUpLocalSpeech().catch(() => {}); });
     }
   } catch { /* ignore */ }
-  if (!isFramed && 'serviceWorker' in navigator && location.protocol.startsWith('http')) {
+  // Not inside the iPhone app: its files are already on the phone.
+  if (!isFramed && !window.Capacitor?.isNativePlatform?.() && 'serviceWorker' in navigator && location.protocol.startsWith('http')) {
     const hadController = !!navigator.serviceWorker.controller;
     navigator.serviceWorker.addEventListener('controllerchange', () => { if (hadController) updateReady = true; });
     navigator.serviceWorker.register('./sw.js').catch(() => {});

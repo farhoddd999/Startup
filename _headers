@@ -22,6 +22,9 @@
 /product/sw.js
   Cache-Control: no-cache
 
+/.well-known/*
+  Cache-Control: public, max-age=3600
+
 /product/vendor/*
   ! Content-Security-Policy
   Content-Security-Policy: default-src 'none'; script-src 'self' 'wasm-unsafe-eval' 'unsafe-eval'; connect-src 'self'; base-uri 'none'; form-action 'none'

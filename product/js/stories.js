@@ -83,6 +83,8 @@ export const storyWordCount = prepared => prepared.pages.reduce((n, p) => n + p.
 let engineCheck = null;
 export function storyEngineAvailable() {
   if (engineCheck) return engineCheck;
+  // The iPhone app never calls the story writer: it uses the stories inside the app.
+  if (typeof window !== 'undefined' && window.Capacitor?.isNativePlatform?.()) return (engineCheck = Promise.resolve(false));
   const KEY = 'hearth.engine';
   try { const c = JSON.parse(localStorage.getItem(KEY) || 'null'); if (c && Date.now() - c.at < 864e5) return (engineCheck = Promise.resolve(c.ok)); } catch { /* ignore */ }
   engineCheck = fetch('./api/story', { cache: 'no-store' })

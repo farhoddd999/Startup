@@ -5,7 +5,7 @@ import { h, icon, sayButton, toast } from '../ui.js';
 import { t, setLang, LANGS, getLang } from '../i18n.js';
 import { getState, update } from '../store.js';
 import { speak, createRecognizer, recognitionAvailable, requestMic, createSimulatedReader, checkListening, listeningStatus, listeningWay, privateListening, installPrivate, createListener, canListen } from '../voice.js';
-import { speechPackSize, onMobileData } from '../speech-local.js';
+import { speechPackSize, onMobileData, packBundled } from '../speech-local.js';
 import { sizeLabel } from '../voicefile.js';
 import { renderScene, SKIN, HAIR, HAIR_STYLES } from '../art.js';
 import { createPlacement, createLearner, PLACEMENT_LADDER } from '../../engine/learner.js';
@@ -181,7 +181,7 @@ function mic(root, i) {
   // The download runs in the background; until it's ready, Hearth uses tapping.
   const getPrivate = kind => {
     installPrivate(kind).then(ok => toast(t(ok ? 'listen_ready' : 'listen_failed'), 4800));
-    toast(t('listen_getting_ready'), 5200);
+    toast(t(packBundled() && kind === 'phone' ? 'listen_setting_up' : 'listen_getting_ready'), 5200);
     ask();
   };
   function redraw() { draw(privateListening()); }
@@ -200,10 +200,10 @@ function mic(root, i) {
       body.append(h('p.note.mic-privacy.private', { say: note }, note), button('primary', t('mic_allow_private'), 'mic', () => getPrivate('browser')), ...others());
     } else if (status === 'download' || status === 'downloading') {
       // Hearth's own speech pack: say how big it is, and that Wi-Fi is best.
-      note = t('mic_private_pack', { size: size || t('size_about_30') });
+      note = packBundled() ? t('mic_private') : t('mic_private_pack', { size: size || t('size_about_30') });
       body.append(h('p.note.mic-privacy.private', { say: note }, note),
         onMobileData() ? h('p.note.mobile-data', t('listen_mobile_data', { size: size || t('size_about_30') })) : null,
-        button('primary', size ? t('mic_allow_pack', { size }) : t('mic_allow_private'), 'mic', () => getPrivate('phone')),
+        button('primary', packBundled() ? t('mic_allow') : size ? t('mic_allow_pack', { size }) : t('mic_allow_private'), 'mic', () => getPrivate('phone')),
         ...others());
     } else if (status === 'none') {
       note = t('mic_privacy');

@@ -20,6 +20,8 @@
 /pitch/* / 302
 /site / 302
 /site/* / 302
+/mobile / 302
+/mobile/* / 302
 /product/server / 302
 /product/server/* / 302
 /product/test / 302

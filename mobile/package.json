@@ -1,0 +1,17 @@
+{
+  "name": "hearth-mobile",
+  "private": true,
+  "description": "Hearth's store apps: Android (Trusted Web Activity, Google Play) and iPhone (Capacitor, App Store).",
+  "type": "module",
+  "scripts": {
+    "android:generate": "node android/generate.mjs",
+    "android:build": "bash android/build.sh",
+    "ios:web": "node ios/build-web.mjs",
+    "ios:sync": "node ios/build-web.mjs && cd ios && npx cap sync ios"
+  },
+  "devDependencies": {
+    "@bubblewrap/core": "1.28.1"
+  },
+  "engines": { "node": ">=22" },
+  "license": "UNLICENSED"
+}

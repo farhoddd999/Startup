@@ -1,0 +1,15 @@
+node_modules/
+# Signing keys and their passwords never go in the repository (it is public).
+*.keystore
+*.jks
+*.p12
+*.p8
+*.mobileprovision
+keystore.properties
+android/project/local.properties
+android/project/.gradle/
+android/project/build/
+android/project/app/build/
+android/out/
+ios/www/
+ios/node_modules/

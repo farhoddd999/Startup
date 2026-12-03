@@ -74,7 +74,7 @@ export default page({
       <p><b>If you’d rather not download it</b>, tap mode works without listening at all. On a phone that can’t run the speech pack, Hearth asks first before using your browser’s own speech service, which may send the sound of your voice to the company that makes the browser. You can change your answer in Settings at any time. Hearth never switches to an online service by itself.</p>
       <p>Saying your child’s name out loud during setup only works with the browser’s own private listening. Otherwise you type it, so a child’s name is never sent anywhere.</p>
       <p>This website doesn’t use cookies or analytics. The app saves its progress only on your device, and “Start over” in Settings deletes all of it.</p>
-      <p>This page is a plain summary of our promises. We’ll publish a full privacy policy and our data agreements with programs before the first pilot starts. If you have any questions, write to us at <a href="mailto:${SITE.contact}">${SITE.contact}</a>.</p>
+      <p>This page is a plain summary of our promises. The full version is our <a href="/privacy-policy/">privacy policy</a>. We’ll publish our data agreements with programs before the first pilot starts. If you have any questions, write to us at <a href="mailto:${SITE.contact}">${SITE.contact}</a>.</p>
       <p class="small muted">Last updated November 2026.</p>
     </div>
   </div>

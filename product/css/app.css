@@ -536,3 +536,25 @@ button, .btn, a.chip { transition: transform .14s cubic-bezier(.2, .8, .3, 1), b
 .voice-child { margin: 0; }
 .recs-group .rec-delete-all { min-height: 52px; justify-content: center; }
 .note.mobile-data { background: var(--gold-soft); color: var(--ink); }
+.set-links { text-align: center; font-size: 15px; margin: 18px 0 0; }
+.set-links a { color: inherit; font-weight: 700; text-underline-offset: 3px; }
+.remind-native { padding: 0; border: 0; }
+
+/* ---- small phones (360 px and under, common on Android) ----
+   The reading controls and warm-up buttons must fit in any language: Spanish words are longer. */
+.controls { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); }
+.ctl { min-width: 0; }
+.ctl span { min-width: 0; overflow-wrap: anywhere; }
+.warm-help .btn, .warm-answer .btn { min-width: 0; white-space: normal; }
+@media (max-width: 380px) {
+  .controls { gap: 8px; }
+  .ctl { padding: 0 8px; gap: 4px; font-size: 15px; }
+  .ctl .ic { width: 20px; height: 20px; }
+  .mic { width: 68px; height: 68px; }
+  .mic .ic { width: 28px; height: 28px; }
+  .warm-help .btn, .warm-answer .btn { font-size: 16px; padding-left: 10px; padding-right: 10px; }
+}
+@media (max-width: 340px) {
+  .ctl .ic { display: none; }   /* on the smallest phones, the words alone */
+  .screen { padding-left: 14px; padding-right: 14px; }
+}

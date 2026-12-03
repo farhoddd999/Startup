@@ -1,0 +1,53 @@
+{
+  "packageId": "org.hearthreading.app",
+  "host": "hearth.example",
+  "name": "Hearth: Bedtime Reading Coach",
+  "launcherName": "Hearth",
+  "display": "standalone",
+  "themeColor": "#FFF8EE",
+  "themeColorDark": "#161E36",
+  "navigationColor": "#FFF8EE",
+  "navigationColorDark": "#161E36",
+  "navigationDividerColor": "#FFF8EE",
+  "navigationDividerColorDark": "#161E36",
+  "backgroundColor": "#FFF8EE",
+  "enableNotifications": false,
+  "startUrl": "/product/",
+  "splashScreenFadeOutDuration": 300,
+  "signingKey": {
+    "path": "./upload.keystore",
+    "alias": "upload"
+  },
+  "appVersionCode": 1,
+  "appVersion": "0.1.0",
+  "shortcuts": [
+    {
+      "name": "Tonight's story",
+      "shortName": "Tonight",
+      "url": "/product/#/home",
+      "chosenIconUrl": "https://hearth.example/product/assets/icon-192.png"
+    },
+    {
+      "name": "Story library",
+      "shortName": "Stories",
+      "url": "/product/#/library",
+      "chosenIconUrl": "https://hearth.example/product/assets/icon-192.png"
+    },
+    {
+      "name": "Your sky",
+      "shortName": "Sky",
+      "url": "/product/#/sky",
+      "chosenIconUrl": "https://hearth.example/product/assets/icon-192.png"
+    }
+  ],
+  "generatorApp": "hearth/android/generate.mjs (bubblewrap-core)",
+  "webManifestUrl": "https://hearth.example/product/manifest.webmanifest",
+  "fallbackType": "customtabs",
+  "enableSiteSettingsShortcut": true,
+  "fullScopeUrl": "https://hearth.example/product/",
+  "minSdkVersion": 24,
+  "orientation": "portrait",
+  "fingerprints": [],
+  "iconUrl": "https://hearth.example/product/assets/icon-512.png",
+  "maskableIconUrl": "https://hearth.example/product/assets/icon-512.png"
+}

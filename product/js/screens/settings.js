@@ -5,15 +5,15 @@ import { t, LANGS, setLang } from '../i18n.js';
 import { getState, update, reset, recordingsSummary, deleteAllRecordings } from '../store.js';
 import { sizeLabel } from '../voicefile.js';
 import { recognitionAvailable, requestMic, checkListening, privateListening, installPrivate, canListen } from '../voice.js';
-import { speechPackSize, onSpeechProgress, removeLocalSpeech, onMobileData } from '../speech-local.js';
+import { speechPackSize, onSpeechProgress, removeLocalSpeech, onMobileData, packBundled } from '../speech-local.js';
 import { tabbar } from './home.js';
 import { go, back } from '../router.js';
 import { openFeedback } from '../feedback.js';
 import { openCheckin } from '../checkin.js';
 import { canPrompt, isStandalone, onInstallChange } from '../install.js';
 import { openInstall, isPhone } from '../install-sheet.js';
-import { BUILD } from '../config.js';
-import { applyComfort, downloadReminder, googleCalendarLink, saveBackup, chooseBackup } from '../household.js';
+import { BUILD, CHANNEL, SITE_URL } from '../config.js';
+import { applyComfort, downloadReminder, googleCalendarLink, saveBackup, chooseBackup, nativeReminder, isNative } from '../household.js';
 
 const PROGRAMS = { 'RIVER-24': 'Riverside Family Center (demo)', 'LIB-OAK': 'Oakwood Public Library (demo)', 'HS-NORTH': 'Northside Head Start (demo)' };
 
@@ -39,7 +39,7 @@ export function render(root) {
     const { status, kind } = privateListening();
     const pack = kind === 'phone';
     const small = h('small', { role: status === 'downloading' ? 'status' : null }, status === 'on' ? (pack ? t('listen_on_pack') : t('listen_on'))
-      : status === 'download' ? (pack ? t('listen_dl_pack', { size: packSize || t('size_about_30') }) : t('listen_dl'))
+      : status === 'download' ? (pack ? (packBundled() ? t('listen_dl_bundled') : t('listen_dl_pack', { size: packSize || t('size_about_30') })) : t('listen_dl'))
       : status === 'downloading' ? t('listen_downloading') : status === 'none' ? t('listen_none') : t('mic_checking'));
     const row = h('div.set-row.listen-row', h('div.txt', t('listen_title'), small));
     if (status === 'on') row.prepend(h('span.listen-ok', { 'aria-hidden': 'true' }, icon('check')));
@@ -50,7 +50,7 @@ export function render(root) {
         if (listen.isConnected) drawListen();
       });
       drawListen();
-    } }, pack && packSize ? t('listen_get_size', { size: packSize }) : t('listen_get')));
+    } }, pack && packBundled() ? t('listen_set_up') : pack && packSize ? t('listen_get_size', { size: packSize }) : t('listen_get')));
     if (status === 'downloading' && pack) {
       offProgress = onSpeechProgress(({ loaded, total, unpacking }) => {
         if (unpacking) small.textContent = t('listen_unpacking');
@@ -113,10 +113,22 @@ export function render(root) {
   const time = h('input.small-input', { id: 'remindTime', type: 'time', value: st.settings.remindTime || '19:30' });
   const gLink = h('a.btn.ghost.remind-google', { href: googleCalendarLink(time.value), target: '_blank', rel: 'noopener' }, h('span.grow', t('remind_add_g')));
   time.addEventListener('input', () => { update(s => { s.settings.remindTime = time.value; }); gLink.href = googleCalendarLink(time.value); });
+  // In the iPhone app, a notification scheduled on the phone; on the web, the phone's own calendar.
+  const nativeToggle = isNative() ? toggle(!!st.settings.remindOn, async () => {
+    const on = !getState().settings.remindOn;
+    const ok = await nativeReminder(time.value, on);
+    if (on && !ok) { toast(t('remind_native_denied'), 6000); drawToggleOff(); return; }
+    update(s => { s.settings.remindOn = on; });
+    toast(on ? t('remind_native_on', { time: time.value }) : t('remind_native_off'), 4200);
+  }, t('remind_native')) : null;
+  function drawToggleOff() { nativeToggle?.classList.remove('on'); nativeToggle?.setAttribute('aria-checked', 'false'); }
+  if (isNative()) time.addEventListener('change', () => { if (getState().settings.remindOn) nativeReminder(time.value, true); });
   const remind = h('div.set-group', h('div.set-row.col',
-    h('div.txt', t('remind'), h('small', t('remind_sub'))),
+    h('div.txt', t('remind'), h('small', t(isNative() ? 'remind_native_sub' : 'remind_sub'))),
     h('label.remind-time', { for: 'remindTime' }, t('remind_time'), time),
-    h('div.two', gLink, h('button.btn.ghost', { type: 'button', onclick: () => downloadReminder(time.value) }, h('span.grow', t('remind_add_file'))))));
+    isNative()
+      ? h('div.set-row.remind-native', h('div.txt', t('remind_native')), nativeToggle)
+      : h('div.two', gLink, h('button.btn.ghost', { type: 'button', onclick: () => downloadReminder(time.value) }, h('span.grow', t('remind_add_file'))))));
 
   // recordings kept on this phone: how many, how much room, and a way to delete them all
   const recs = h('div.set-group.recs-group');
@@ -144,8 +156,8 @@ export function render(root) {
     h('h2', { style: { margin: '8px 0 16px' } }, t('settings')),
     h('button.btn.ghost.fb-open', { type: 'button', say: t('feedback'), onclick: () => openFeedback({ where: 'settings' }) },
       icon('chat'), h('span.grow', t('feedback'), h('span.sub', t('feedback_sub'))), icon('next')),
-    h('button.btn.ghost.ci-open', { type: 'button', say: t('ci_settings'), onclick: () => openCheckin({ where: 'settings' }) },
-      icon('star'), h('span.grow', t('ci_settings'), h('span.sub', t('ci_settings_sub'))), icon('next')),
+    CHANNEL === 'test' || st.settings.testerCode ? h('button.btn.ghost.ci-open', { type: 'button', say: t('ci_settings'), onclick: () => openCheckin({ where: 'settings' }) },
+      icon('star'), h('span.grow', t('ci_settings'), h('span.sub', t('ci_settings_sub'))), icon('next')) : null,
     install,
     h('div.set-group',
       h('div.set-row', h('div.txt', t('settings_lang')), h('div.seg', LANGS.map(l => h(`button${st.family.lang === l.id ? '.on' : ''}`, { onclick: () => { setLang(l.id); update(s => { s.family.lang = l.id; }); root.innerHTML = ''; render(root); } }, l.label)))),
@@ -169,7 +181,9 @@ export function render(root) {
     h('p.note', t('privacy_note')),
     h('div', { style: { height: '14px' } }),
     h('button.btn.ghost', { onclick: () => { if (confirm(t('reset_confirm'))) { reset(); go('#/welcome'); } } }, icon('back'), h('span.grow', t('settings_reset'))),
-    h('p.fb-build', `${t('test_version')} · Hearth ${BUILD.version} · build ${BUILD.build} · ${BUILD.date}`),
+    h('p.set-links', h('a', { href: `${SITE_URL}/privacy-policy/`, target: isNative() ? '_blank' : null, rel: 'noopener' }, t('privacy_policy')), ' · ',
+      h('a', { href: `${SITE_URL}/help/`, target: isNative() ? '_blank' : null, rel: 'noopener' }, t('help'))),
+    h('p.fb-build', `${CHANNEL === 'test' ? `${t('test_version')} · ` : ''}Hearth ${BUILD.version} · build ${BUILD.build} · ${BUILD.date}`),
     tabbar('settings'),
   ));
   return () => { offInstall(); offProgress?.(); };

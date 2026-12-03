@@ -1,0 +1,11 @@
+{
+  "_readme": "One place for the store apps' identity. packageId is permanent once the first build is uploaded to Google Play or App Store Connect: decide it before then. siteUrl is the website's permanent address (https, no trailing slash). androidCertSha256 lists the SHA-256 fingerprints of the Android signing keys (your upload key and Google Play's app signing key, from Play Console > Setup > App signing); the website build publishes them in /.well-known/assetlinks.json so the Android app opens without a browser bar. channel 'test' shows 'Test version' in the app; set 'release' for the public launch.",
+  "appName": "Hearth",
+  "storeName": "Hearth: Bedtime Reading Coach",
+  "packageId": "org.hearthreading.app",
+  "siteUrl": "",
+  "versionName": "0.1.0",
+  "versionCode": 1,
+  "androidCertSha256": [],
+  "channel": "test"
+}

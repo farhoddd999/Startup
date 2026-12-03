@@ -2,6 +2,7 @@
 // calendar, a backup file for moving to another phone, and reading comfort.
 // No servers and no notification permissions: everything stays with the family.
 
+import { nativeShareFile, isNative, setNativeReminder, clearNativeReminder } from './native.js';
 import { toast, h } from './ui.js';
 import { t, getLang, setLang } from './i18n.js';
 import { getState, restoreFrom } from './store.js';
@@ -53,6 +54,13 @@ export function downloadReminder(hhmm) {
   toast(t('remind_done'), 4200);
 }
 
+/** iPhone app: a daily notification scheduled on the phone, instead of a calendar file. */
+export async function nativeReminder(hhmm, on) {
+  if (!on) { await clearNativeReminder(); return true; }
+  return setNativeReminder(hhmm, { title: t('remind_event'), body: t('remind_note') });
+}
+export { isNative };
+
 /** Opens Google Calendar with the event filled in (Android phones). */
 export function googleCalendarLink(hhmm) {
   const start = nextAt(hhmm);
@@ -95,6 +103,7 @@ export function chooseBackup() {
 
 // Share sheet on phones when it can take files, otherwise a normal download.
 async function saveFile(blob, name, { share = false } = {}) {
+  if (await nativeShareFile(blob, name, { title: name })) return;   // iPhone app: iOS's share sheet
   const file = new File([blob], name, { type: blob.type });
   if (share) {
     try { if (navigator.canShare?.({ files: [file] })) { await navigator.share({ files: [file], title: name }); return; } } catch (e) { if (e?.name === 'AbortError') return; }

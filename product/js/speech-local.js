@@ -49,10 +49,13 @@ export function localSpeechState() {
   return readFlag()?.model === MODEL_ID ? 'ready' : 'download';
 }
 
+/** In the iPhone app the speech pack ships inside the app: setting it up downloads nothing. */
+export const packBundled = () => !!(hasWindow && window.Capacitor?.isNativePlatform?.());
+
 /** Is this phone on mobile data (or asking to save data)? Not every browser can tell. */
 export function onMobileData() {
   const c = hasWindow ? navigator.connection : null;
-  return !!(c && (c.saveData || c.type === 'cellular'));
+  return !packBundled() && !!(c && (c.saveData || c.type === 'cellular'));
 }
 
 /** The speech pack's download size, from its manifest (a tiny file on our own site). */

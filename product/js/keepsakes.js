@@ -8,6 +8,7 @@ import { getState, update } from './store.js';
 import { renderScene, renderSticker, STICKERS } from './art.js';
 import { speak, stopSpeaking } from './voice.js';
 import { MARK_SVG } from './brand.js';
+import { nativeShareFile } from './native.js';
 
 export const MILESTONES = [1, 3, 7, 14, 30, 50, 100, 150, 200, 365];
 const today = () => new Date().toDateString();
@@ -128,6 +129,7 @@ export async function openCertificate(n) {
   const close = () => { URL.revokeObjectURL(url); back.remove(); document.removeEventListener('keydown', onKey); };
   const onKey = e => { if (e.key === 'Escape') close(); };
   const share = async () => {
+    if (await nativeShareFile(file, file.name, { title: t('cert_title') })) return;   // iPhone app
     try { if (navigator.canShare?.({ files: [file] })) { await navigator.share({ files: [file], title: t('cert_title') }); return; } } catch (e) { if (e?.name === 'AbortError') return; }
     const a = h('a', { href: url, download: file.name }); document.body.append(a); a.click(); a.remove(); toast(t('cert_saved'));
   };

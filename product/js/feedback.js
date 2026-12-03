@@ -7,8 +7,9 @@ import { t, getLang } from './i18n.js';
 import { getState } from './store.js';
 import { speak, stopSpeaking, recognitionAvailable, listeningWay } from './voice.js';
 import { workingStep } from '../engine/learner.js';
-import { BUILD, FEEDBACK_TO } from './config.js';
+import { BUILD, FEEDBACK_TO, CHANNEL } from './config.js';
 import { openMic } from './mic.js';
+import { nativeShareFile, nativeShareText } from './native.js';
 
 const FACES = [['good', '😊'], ['okay', '😐'], ['hard', '😟']];
 const CHIPS = ['helped', 'hear', 'hard', 'easy', 'child', 'confusing', 'broke'];
@@ -152,6 +153,8 @@ export function sendButtons({ subject, compose, voice = null, fileName = 'hearth
     if (!hasContent()) { toast(t('fb_empty')); return; }
     const text = `${compose()}\n\nTo: ${FEEDBACK_TO}`;
     const file = voice?.file(fileName);
+    // iPhone app: iOS's share sheet (with the voice message as a file, if there is one)
+    if (file ? await nativeShareFile(file, file.name, { title: subject(), text }) : await nativeShareText(subject(), text)) return onDone?.();
     try {
       if (file && navigator.canShare?.({ files: [file] })) { await navigator.share({ title: subject(), text, files: [file] }); return onDone?.(); }
       if (navigator.share) { await navigator.share({ title: subject(), text }); if (file) offerVoiceDownload(); return onDone?.(); }
@@ -237,7 +240,7 @@ export function openFeedback({ where = '' } = {}) {
       }),
       thanks,
       h('p.note', t('fb_note'), ' ', FEEDBACK_TO),
-      h('p.fb-build', `${t('test_version')} · ${BUILD.version} · ${BUILD.build}`),
+      h('p.fb-build', `${CHANNEL === 'test' ? `${t('test_version')} · ` : ''}${BUILD.version} · ${BUILD.build}`),
     ));
   refresh();
   document.body.append(back);

@@ -21,6 +21,8 @@ This is our written information security programme. It's short on purpose: Heart
 
 We do not hold: accounts, passwords, email addresses of families, payment details, location, contacts, photos, analytics or advertising identifiers.
 
+The store apps hold nothing more. The Android app (a Trusted Web Activity) is the website running in Chrome. The iPhone app carries the same files: it never uses an online speech service or the story writer, and its optional bedtime reminder is a notification scheduled on the phone. Its privacy manifest declares no tracking and no data collected.
+
 ## 2. Children
 
 Hearth is for adults. Children don't use it on their own and don't have accounts. We don't collect personal information from children. A recording may capture a child's voice; it stays on the parent's phone unless the parent sends it, and the app says so before recording and before sending. Under the amended US children's privacy rule (COPPA, in full effect from 22 April 2026), audio recordings are personal information; we keep it that way by not receiving them. If a family sends one to us as feedback, we transcribe and delete it.
@@ -49,6 +51,7 @@ Only named Hearth team members can reach the contact inbox, the tester tracker, 
 | Hosting provider (Cloudflare or Vercel) | Website and app files; request logs | Hosting |
 | Anthropic | Story requests (step and interests, no names) | Writing new decodable stories |
 | Browser makers | Speech audio, only when the parent turns on the browser's speech service | Speech recognition where private listening isn't possible |
+| Google Play and Apple App Store | Distribute the apps; they hold your store accounts, not families' data | Publishing |
 | Alpha Cephei (Vosk model and engine, open source) | Nothing: we build the speech pack from their published files and host it ourselves | Private listening on phones |
 
 Before a pilot, each programme partner gets a data processing agreement, and this list is checked again.

@@ -8,6 +8,7 @@ import { t } from './i18n.js';
 import { getState, update } from './store.js';
 import { speak, stopSpeaking } from './voice.js';
 import { footer, voiceRecorder, sendButtons, cleanCode } from './feedback.js';
+import { CHANNEL } from './config.js';
 
 /** Nights after which the check-in is offered: a first look, then about two weeks in. */
 export const CHECKIN_AT = [3, 10];
@@ -21,6 +22,7 @@ export const QUESTIONS = [
 
 export function checkinDue(st = getState()) {
   if (st.demo) return false;
+  if (CHANNEL !== 'test' && !st.settings.testerCode) return false;   // the public app only asks invited testers
   const nights = st.stats?.nights || 0;
   const at = CHECKIN_AT[(st.checkins || []).length];
   return at !== undefined && nights >= at && nights >= (st.checkinSnooze || 0);
