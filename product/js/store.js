@@ -8,7 +8,7 @@ import { deviceKey, isSealedText, sealText, openText, sealBlob, openBlob, isSeal
 const KEY = 'hearth.v1';
 // Where a saved copy goes if it can't be unlocked (say the key was cleared but the
 // data wasn't). It is set aside, never deleted, so nothing is lost for good.
-const UNREADABLE = 'hearth.v1.unreadable';
+const UNREADABLE = 'hearth.v1.unreadable'; // + '.<time>'
 
 export function defaultState() {
   return {
@@ -56,11 +56,15 @@ export const ready = (async () => {
   try { raw = localStorage.getItem(KEY); } catch { /* storage blocked */ }
   key = await deviceKey();
   if (raw && isSealedText(raw)) {
+    // Locked data but no key right now (storage slow or blocked): stop here, write
+    // nothing, and let the app offer "try again". The data stays as it is.
+    if (!key) throw new Error('saved data is locked and the key could not be reached');
     try {
-      if (!key) throw new Error('no key');
       state = merge(defaultState(), JSON.parse(await openText(key, raw, KEY)));
     } catch {
-      try { localStorage.setItem(UNREADABLE, raw); } catch { /* ignore */ }
+      // The key can't open it (say the key was cleared but the data wasn't).
+      // Set it aside under its own name, so an earlier set-aside copy is never overwritten.
+      try { localStorage.setItem(`${UNREADABLE}.${Date.now()}`, raw); } catch { /* ignore */ }
       state = defaultState();
     }
   }
@@ -171,7 +175,15 @@ async function sealOldRecordings() {
       const blob = await new Promise(res => { const r = d.transaction('pages').objectStore('pages').get(id); r.onsuccess = () => res(r.result); r.onerror = () => res(null); });
       if (!(blob instanceof Blob)) continue;
       const value = await sealBlob(key, blob, `rec:${id}`);
-      await new Promise(res => { const tx = d.transaction('pages', 'readwrite'); tx.objectStore('pages').put(value, id); tx.oncomplete = tx.onerror = res; });
+      // Only replace it if it is still the old, unlocked recording: if the parent deleted
+      // or re-recorded this page in the meantime, leave their choice alone.
+      await new Promise(res => {
+        const tx = d.transaction('pages', 'readwrite');
+        const store = tx.objectStore('pages');
+        const r = store.get(id);
+        r.onsuccess = () => { if (r.result instanceof Blob) store.put(value, id); };
+        tx.oncomplete = tx.onerror = tx.onabort = res;
+      });
     }
   } catch { /* storage unavailable: try again next time */ }
 }

@@ -105,7 +105,18 @@ function openKeyDb() {
  * blocked, as in some private windows); Hearth then keeps data as it did before.
  */
 export function deviceKey() {
-  return (keyPromise ||= (async () => {
+  return (keyPromise ||= withTimeout(findOrMakeKey(), KEY_WAIT_MS).then(k => {
+    if (!k) keyPromise = null; // a failed try isn't remembered: the next call tries again
+    return k;
+  }));
+}
+
+// Some browsers can leave an IndexedDB request hanging. Never wait forever for the key.
+const KEY_WAIT_MS = 5000;
+const withTimeout = (p, ms) => Promise.race([p, new Promise(res => setTimeout(() => res(null), ms))]);
+
+function findOrMakeKey() {
+  return ((async () => {
     if (!canSeal() || !globalThis.indexedDB) return null;
     const d = await openKeyDb();
     const get = () => new Promise((res, rej) => { const r = d.transaction('keys').objectStore('keys').get(KEY_ID); r.onsuccess = () => res(r.result || null); r.onerror = () => rej(r.error); });

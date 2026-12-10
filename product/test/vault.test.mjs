@@ -15,11 +15,15 @@ test('sealed text opens again with the same key and label', async () => {
   assert.equal(await openText(key, sealed, 'hearth.v1'), family);
 });
 
-test('sealed text keeps no names or numbers readable', async () => {
+test('sealed text keeps nothing from the saved data readable', async () => {
   const sealed = await sealText(await createKey(), family, 'hearth.v1');
   assert.ok(!sealed.includes('Mateo'));
   assert.ok(!sealed.includes('Mama'));
   assert.ok(!sealed.includes('nights'));
+  // The only readable parts are the envelope's own fields.
+  const v = JSON.parse(sealed);
+  assert.deepEqual(Object.keys(v).sort(), ['data', 'iv', 'sealed']);
+  assert.ok(!Buffer.from(v.data, 'base64').toString('latin1').includes('"nights":12'));
 });
 
 test('the same text seals differently each time (fresh IV)', async () => {
