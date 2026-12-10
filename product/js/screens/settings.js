@@ -2,7 +2,7 @@
 
 import { h, icon, toast } from '../ui.js';
 import { t, LANGS, setLang } from '../i18n.js';
-import { getState, update, reset, recordingsSummary, deleteAllRecordings } from '../store.js';
+import { getState, update, reset, recordingsSummary, deleteAllRecordings, isLocked } from '../store.js';
 import { sizeLabel } from '../voicefile.js';
 import { recognitionAvailable, requestMic, checkListening, privateListening, installPrivate, canListen } from '../voice.js';
 import { speechPackSize, onSpeechProgress, removeLocalSpeech, onMobileData, packBundled } from '../speech-local.js';
@@ -179,6 +179,7 @@ export function render(root) {
     h('div.label', t('settings_privacy')),
     recs,
     h('p.note', t('privacy_note')),
+    isLocked() ? h('p.note', '🔒 ', t('privacy_locked')) : null,
     h('div', { style: { height: '14px' } }),
     h('button.btn.ghost', { onclick: () => { if (confirm(t('reset_confirm'))) { reset(); go('#/welcome'); } } }, icon('back'), h('span.grow', t('settings_reset'))),
     h('p.set-links', h('a', { href: `${SITE_URL}/privacy-policy/`, target: isNative() ? '_blank' : null, rel: 'noopener' }, t('privacy_policy')), ' · ',
