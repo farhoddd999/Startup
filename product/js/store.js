@@ -64,7 +64,8 @@ export const ready = (async () => {
     } catch {
       // The key can't open it (say the key was cleared but the data wasn't).
       // Set it aside under its own name, so an earlier set-aside copy is never overwritten.
-      try { localStorage.setItem(`${UNREADABLE}.${Date.now()}`, raw); } catch { /* ignore */ }
+      // If even that fails (storage full), stop: starting fresh would overwrite the only copy.
+      try { localStorage.setItem(`${UNREADABLE}.${Date.now()}`, raw); } catch { throw new Error('could not set aside saved data that cannot be unlocked'); }
       state = defaultState();
     }
   }

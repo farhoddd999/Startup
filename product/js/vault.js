@@ -128,6 +128,7 @@ function findOrMakeKey() {
   return ((async () => {
     if (!canSeal() || !globalThis.indexedDB) return null;
     const d = await openKeyDb();
+    try {
     const get = () => new Promise((res, rej) => { const r = d.transaction('keys').objectStore('keys').get(KEY_ID); r.onsuccess = () => res(r.result || null); r.onerror = () => rej(r.error); });
     const found = await get();
     if (found instanceof CryptoKey) return found;
@@ -137,5 +138,6 @@ function findOrMakeKey() {
     const kept = await get();
     if (!(kept instanceof CryptoKey)) return null; // this browser can't keep keys: don't lock what we couldn't unlock tomorrow
     return kept;
+    } finally { d.close(); }
   })().catch(() => null));
 }
