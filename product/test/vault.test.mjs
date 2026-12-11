@@ -2,7 +2,7 @@
 // and nothing readable is left in what gets written.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { canSeal, createKey, sealText, openText, isSealedText, sealBlob, openBlob, isSealedBlob, storedSize } from '../js/vault.js';
+import { canSeal, looksSealed, createKey, sealText, openText, isSealedText, sealBlob, openBlob, isSealedBlob, storedSize } from '../js/vault.js';
 
 const family = JSON.stringify({ family: { childName: 'Mateo', grownup: 'Mama' }, stats: { nights: 12 } });
 
@@ -23,7 +23,8 @@ test('sealed text keeps nothing from the saved data readable', async () => {
   // The only readable parts are the envelope's own fields.
   const v = JSON.parse(sealed);
   assert.deepEqual(Object.keys(v).sort(), ['data', 'iv', 'sealed']);
-  assert.ok(!Buffer.from(v.data, 'base64').toString('latin1').includes('"nights":12'));
+  const inside = Buffer.from(v.data, 'base64').toString('latin1');
+  for (const plain of ['Mateo', 'Mama', 'childName', 'nights', '"nights":12']) assert.ok(!inside.includes(plain), plain);
 });
 
 test('the same text seals differently each time (fresh IV)', async () => {
@@ -52,6 +53,9 @@ test('plain saved data from before the lock is told apart from sealed data', () 
   assert.equal(isSealedText('{"sealed":1,"iv":"a"}'), false);
   assert.equal(isSealedText('{"sealed":'), false);
   assert.equal(isSealedText(null), false);
+  // A damaged envelope is still never mistaken for plain data (so it is set aside, not overwritten).
+  assert.equal(looksSealed('{"sealed":1,"iv":2,"data":3}'), true);
+  assert.equal(looksSealed(family), false);
 });
 
 test('large state (a long reading history) seals and opens', async () => {

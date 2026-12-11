@@ -1,14 +1,17 @@
 // The lock on the family's saved data. Everything Hearth keeps on the phone (the
 // family's progress and the parent's recorded voice) is sealed with AES-GCM before
 // it is written. The key is made on this phone, is marked non-extractable (no
-// script, ours included, can read the key itself out), and is kept in the
-// browser's own key-safe storage (IndexedDB), apart from the data it locks.
+// script, ours included, can read the key itself out), and is kept by the
+// browser in IndexedDB, apart from the data it locks.
 //
-// What this protects against: someone copying the browser's saved files, a
-// backup of the phone's storage, or a tool that reads another site's
-// localStorage dump. What it can't protect against: someone using the unlocked
-// phone and opening Hearth itself. For that, the phone's own lock is the answer.
-//
+// Be honest about what this does. The browser keeps that key in the same profile
+// as the data, so someone with a full copy of the browser's profile and the
+// know-how to dig the key out could open it. What it does stop: anything that
+// reads the saved text (a localStorage dump, a support screenshot of storage,
+// a tool that only copies one store), and it means nothing about the family
+// sits on the phone as plain text. The strong protection is still the phone's
+// own lock and its disk encryption; this is a layer on top.
+
 // The functions that take a key work anywhere Web Crypto exists (browsers and
 // Node 20+), so they are tested in Node. Only deviceKey() needs a browser.
 
@@ -43,7 +46,10 @@ function fromB64(b64) {
   return out;
 }
 
-/** Is this saved text a sealed value (and not plain JSON from before the lock)? */
+/** Does this saved text claim to be sealed (even if it is damaged)? Such text is never treated as plain data. */
+export const looksSealed = raw => typeof raw === 'string' && raw.startsWith('{"sealed":');
+
+/** Is this saved text a well-formed sealed value (and not plain JSON from before the lock)? */
 export function isSealedText(raw) {
   if (typeof raw !== 'string' || !raw.startsWith('{"sealed":')) return false;
   try { const v = JSON.parse(raw); return v.sealed === VERSION && typeof v.iv === 'string' && typeof v.data === 'string'; } catch { return false; }
@@ -113,7 +119,10 @@ export function deviceKey() {
 
 // Some browsers can leave an IndexedDB request hanging. Never wait forever for the key.
 const KEY_WAIT_MS = 5000;
-const withTimeout = (p, ms) => Promise.race([p, new Promise(res => setTimeout(() => res(null), ms))]);
+function withTimeout(p, ms) {
+  let timer;
+  return Promise.race([p, new Promise(res => { timer = setTimeout(() => res(null), ms); })]).finally(() => clearTimeout(timer));
+}
 
 function findOrMakeKey() {
   return ((async () => {

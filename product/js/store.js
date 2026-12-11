@@ -3,7 +3,7 @@
 // their program (and even then: nights read and sounds learned, never audio).
 
 import { createLearner } from '../engine/learner.js';
-import { deviceKey, isSealedText, sealText, openText, sealBlob, openBlob, isSealedBlob, storedSize } from './vault.js';
+import { deviceKey, canSeal, looksSealed, sealText, openText, sealBlob, openBlob, isSealedBlob, storedSize } from './vault.js';
 
 const KEY = 'hearth.v1';
 // Where a saved copy goes if it can't be unlocked (say the key was cleared but the
@@ -41,7 +41,7 @@ let writing = null;  // the write in progress, if any
 function load() {
   try {
     const raw = localStorage.getItem(KEY);
-    if (raw && !isSealedText(raw)) return merge(defaultState(), JSON.parse(raw));
+    if (raw && !looksSealed(raw)) return merge(defaultState(), JSON.parse(raw));
   } catch { /* private mode or blocked storage: run in memory */ }
   return defaultState();
 }
@@ -55,7 +55,7 @@ export const ready = (async () => {
   let raw = null;
   try { raw = localStorage.getItem(KEY); } catch { /* storage blocked */ }
   key = await deviceKey();
-  if (raw && isSealedText(raw)) {
+  if (raw && looksSealed(raw)) {
     // Locked data but no key right now (storage slow or blocked): stop here, write
     // nothing, and let the app offer "try again". The data stays as it is.
     if (!key) throw new Error('saved data is locked and the key could not be reached');
@@ -69,10 +69,18 @@ export const ready = (async () => {
     }
   }
   loaded = true;
-  if (key && raw && !isSealedText(raw)) persist();       // lock what was saved before
-  if (key) sealOldRecordings();                          // and the recordings, in the background
+  if (key) lockEverything(raw);
+  // The key was slow to come (or storage hiccuped): keep the app usable, and lock
+  // everything as soon as the key turns up.
+  else if (canSeal()) setTimeout(() => deviceKey().then(k => { if (k && !key) { key = k; lockEverything(null); } }), 3000);
   return state;
 })();
+
+// Lock what was saved before the lock (or before the key turned up), recordings included.
+function lockEverything(raw) {
+  if (raw === null || !looksSealed(raw)) persist();
+  sealOldRecordings();
+}
 
 /** Is the family's data locked on this phone? */
 export const isLocked = () => !!key;
