@@ -36,6 +36,7 @@ let key = null;      // this phone's key, once ready; null means data is kept un
 let loaded = false;  // nothing is written until the saved copy has been read
 let waiting = null;  // the newest copy still to be written
 let writing = null;  // the write in progress, if any
+let startedFresh = false; // saved data couldn't be opened this time, so Hearth began again
 let migrating = null; // old recordings being locked; new recordings wait for it, so it can't overwrite them
 
 // Plain data from before the lock can be read straight away. Locked data waits for ready.
@@ -68,6 +69,7 @@ export const ready = (async () => {
       // If even that fails (storage full), stop: starting fresh would overwrite the only copy.
       try { localStorage.setItem(`${UNREADABLE}.${Date.now()}`, raw); } catch { throw new Error('could not set aside saved data that cannot be unlocked'); }
       state = defaultState();
+      startedFresh = true;
     }
   }
   loaded = true;
@@ -83,6 +85,9 @@ function lockEverything(raw) {
   if (raw === null || !looksSealed(raw)) persist();
   migrating = sealOldRecordings();
 }
+
+/** Did Hearth have to start fresh because saved data couldn't be opened? (Welcome says so, gently.) */
+export const wasStartedFresh = () => startedFresh;
 
 /** Is the family's data locked on this phone? */
 export const isLocked = () => !!key;

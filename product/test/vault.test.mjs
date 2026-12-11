@@ -70,7 +70,8 @@ test('recordings seal and open as the same sound, with their type', async () => 
   const audio = new Blob([new Uint8Array([1, 2, 3, 4, 5, 250])], { type: 'audio/webm' });
   const sealed = await sealBlob(key, audio, 'rec:fox:0');
   assert.ok(isSealedBlob(sealed));
-  assert.equal(storedSize(sealed), 6 + 16); // the sound plus the 16-byte check tag
+  assert.equal(sealed.type, undefined, 'the format is sealed too');
+  assert.equal(storedSize(sealed), 1 + 'audio/webm'.length + 6 + 16); // format, sound, 16-byte check tag
   const back = await openBlob(key, sealed, 'rec:fox:0');
   assert.equal(back.type, 'audio/webm');
   assert.deepEqual(new Uint8Array(await back.arrayBuffer()), new Uint8Array([1, 2, 3, 4, 5, 250]));

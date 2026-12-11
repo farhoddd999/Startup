@@ -74,17 +74,26 @@ export async function openText(key, sealed, label) {
 export const isSealedBlob = v => !!v && typeof v === 'object' && v.sealed === VERSION && v.iv instanceof Uint8Array && v.data instanceof ArrayBuffer;
 
 /** Lock a recording. The result is a plain object IndexedDB can keep. */
+// The audio format (like "audio/webm") is sealed in too, ahead of the sound:
+// one byte for its length, then the format, then the sound itself.
 export async function sealBlob(key, blob, label) {
   const iv = globalThis.crypto.getRandomValues(new Uint8Array(12));
-  const data = await subtle().encrypt(params(iv, label), key, await blob.arrayBuffer());
-  return { sealed: VERSION, iv, data, type: blob.type || '' };
+  const type = enc.encode((blob.type || '').slice(0, 255)).subarray(0, 255);
+  const audio = new Uint8Array(await blob.arrayBuffer());
+  const plain = new Uint8Array(1 + type.length + audio.length);
+  plain[0] = type.length; plain.set(type, 1); plain.set(audio, 1 + type.length);
+  const data = await subtle().encrypt(params(iv, label), key, plain);
+  return { sealed: VERSION, iv, data };
 }
 
 /** Unlock a recording. Plain Blobs saved before the lock are returned as they are. */
 export async function openBlob(key, value, label) {
   if (!isSealedBlob(value)) return value instanceof Blob ? value : null;
-  const plain = await subtle().decrypt(params(value.iv, label), key, value.data);
-  return new Blob([plain], { type: value.type });
+  const plain = new Uint8Array(await subtle().decrypt(params(value.iv, label), key, value.data));
+  // Early test builds kept the format outside the seal.
+  if (typeof value.type === 'string') return new Blob([plain], { type: value.type });
+  const n = plain[0];
+  return new Blob([plain.subarray(1 + n)], { type: dec.decode(plain.subarray(1, 1 + n)) });
 }
 
 /** Bytes a stored recording takes, sealed or not. */
