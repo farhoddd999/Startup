@@ -36,6 +36,7 @@ let key = null;      // this phone's key, once ready; null means data is kept un
 let loaded = false;  // nothing is written until the saved copy has been read
 let waiting = null;  // the newest copy still to be written
 let writing = null;  // the write in progress, if any
+let migrating = null; // old recordings being locked; new recordings wait for it, so it can't overwrite them
 
 // Plain data from before the lock can be read straight away. Locked data waits for ready.
 function load() {
@@ -80,7 +81,7 @@ export const ready = (async () => {
 // Lock what was saved before the lock (or before the key turned up), recordings included.
 function lockEverything(raw) {
   if (raw === null || !looksSealed(raw)) persist();
-  sealOldRecordings();
+  migrating = sealOldRecordings();
 }
 
 /** Is the family's data locked on this phone? */
@@ -153,6 +154,7 @@ function db() {
 }
 export async function saveRecording(storyId, page, blob) {
   try {
+    if (migrating) await migrating;
     const d = await db();
     const id = `${storyId}:${page}`;
     const value = key ? await sealBlob(key, blob, `rec:${id}`) : blob;
