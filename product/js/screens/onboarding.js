@@ -12,7 +12,7 @@ import { createPlacement, createLearner, PLACEMENT_LADDER } from '../../engine/l
 import { spokenTokens, similarity } from '../../engine/tracker.js';
 import { pickTonight } from '../stories.js';
 import { demoFamily } from '../demo.js';
-import { replaceState } from '../store.js';
+import { replaceState, wasStartedFresh } from '../store.js';
 import { go, back } from '../router.js';
 import { installCard } from '../install-sheet.js';
 import { chooseBackup } from '../household.js';
@@ -35,6 +35,7 @@ export function welcome(root) {
       type: 'button', say: l.label,
       onclick: () => { setLang(l.id); update(s => { s.family.lang = l.id; }); welcomeRefresh(root); },
     }, l.label))),
+    wasStartedFresh() ? h('p.note.unreadable-note', { role: 'status' }, t('unreadable_note')) : null,
     h('div.spacer'),
     installCard(),
     h('button.btn.primary', { say: t('start'), onclick: () => { speak(t('welcome_say')); go('#/onboard/promise'); } }, h('span.grow', t('start')), icon('next')),

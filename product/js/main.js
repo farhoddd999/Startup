@@ -2,7 +2,7 @@
 
 import { Lexicon } from '../engine/lexicon.js';
 import { setLang, t } from './i18n.js';
-import { getState, update, reset, subscribe } from './store.js';
+import { getState, update, reset, subscribe, ready, saved } from './store.js';
 import { setLexicon } from './stories.js';
 import { enableHoldToHear, enablePressFeedback, h } from './ui.js';
 import { stopSpeaking, checkListening, privateListening, listeningWay } from './voice.js';
@@ -141,6 +141,10 @@ function renderRail() {
 }
 
 async function boot() {
+  // Unlock the family's saved data before anything is shown.
+  await ready;
+  // When the parent leaves the app, finish any write still in progress.
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') saved(); });
   const st = getState();
   setLang(st.family.lang || 'en');
   applyComfort(st);

@@ -38,7 +38,7 @@ Hearth is for adults. Children don't use it on their own and don't have accounts
 - **Story server:** same-origin check, JSON only, size limits, input allowlists, rate limits (5 per 10 minutes and 60 per hour per address), output validated as decodable and free of markup before it reaches a phone. The API key lives only in the hosting provider's environment variables.
 - **Secrets:** never committed. Deploy previews from work branches are switched off.
 - **Feedback:** composed on the phone and shown in full before sending; no automatic sending.
-- **Local data on the phone:** protected by the phone's own lock and the browser's per-site storage. Encryption of local storage by Hearth itself is **not yet in place** (planned before the pilot).
+- **Local data on the phone:** the family's saved progress and the parent's recordings are encrypted by Hearth (AES-GCM, 256-bit) before they are written. The key is made on the phone, cannot be read out by any script (non-extractable Web Crypto key), and is kept in the browser's IndexedDB apart from the data. Each sealed value is bound to its place, so one recording can't be swapped for another. Data saved before this was added is encrypted the first time the new version opens. Nothing about the family sits on the phone as plain text, and anything that reads only the saved data (a storage dump, a tool that copies one store) gets nothing readable. The browser keeps the key in the same profile, so a full copy of the browser's profile plus expert work could still open it: the main protection remains the phone's own lock and disk encryption, and this is a layer on top. Where Web Crypto or IndexedDB isn't available (some private windows), Hearth keeps data unencrypted, as before. A backup file the parent saves on purpose is not encrypted, and the app says so.
 
 ## 4. Access
 
@@ -69,6 +69,7 @@ Report a security problem to the contact address on the website. We reply within
 
 - [x] Private listening on phones (Hearth's speech pack), tested in Chromium
 - [ ] Speech pack confirmed on real Android phones and iPhones
-- [ ] Encryption of local storage
+- [x] Encryption of local storage, tested in Chromium
+- [ ] Encryption confirmed on real Android phones and iPhones (iPhone app included)
 - [ ] Data processing agreements with partners
 - [ ] Full privacy policy reviewed by counsel

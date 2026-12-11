@@ -3,8 +3,12 @@
 // their program (and even then: nights read and sounds learned, never audio).
 
 import { createLearner } from '../engine/learner.js';
+import { deviceKey, canSeal, looksSealed, sealText, openText, sealBlob, openBlob, isSealedBlob, storedSize } from './vault.js';
 
 const KEY = 'hearth.v1';
+// Where a saved copy goes if it can't be unlocked (say the key was cleared but the
+// data wasn't). It is set aside, never deleted, so nothing is lost for good.
+const UNREADABLE = 'hearth.v1.unreadable'; // + '.<time>'
 
 export function defaultState() {
   return {
@@ -28,14 +32,83 @@ export function defaultState() {
 
 let state = load();
 const listeners = new Set();
+let key = null;      // this phone's key, once ready; null means data is kept unlocked (as before)
+let loaded = false;  // nothing is written until the saved copy has been read
+let waiting = null;  // the newest copy still to be written
+let writing = null;  // the write in progress, if any
+let startedFresh = false; // saved data couldn't be opened this time, so Hearth began again
+let migrating = null; // old recordings being locked; new recordings wait for it, so it can't overwrite them
 
+// Plain data from before the lock can be read straight away. Locked data waits for ready.
 function load() {
   try {
     const raw = localStorage.getItem(KEY);
-    if (raw) return merge(defaultState(), JSON.parse(raw));
+    if (raw && !looksSealed(raw)) return merge(defaultState(), JSON.parse(raw));
   } catch { /* private mode or blocked storage: run in memory */ }
   return defaultState();
 }
+
+/**
+ * Resolves once the family's saved data is unlocked and in place. The app waits
+ * for this before showing anything. Data saved before the lock existed is locked
+ * now, the first time this runs.
+ */
+export const ready = (async () => {
+  let raw = null;
+  try { raw = localStorage.getItem(KEY); } catch { /* storage blocked */ }
+  key = await deviceKey();
+  if (raw && looksSealed(raw)) {
+    // Locked data but no key right now (storage slow or blocked): stop here, write
+    // nothing, and let the app offer "try again". The data stays as it is.
+    if (!key) throw new Error('saved data is locked and the key could not be reached');
+    try {
+      state = merge(defaultState(), JSON.parse(await openText(key, raw, KEY)));
+    } catch {
+      // The key can't open it (say the key was cleared but the data wasn't).
+      // Set it aside under its own name, so an earlier set-aside copy is never overwritten.
+      // If even that fails (storage full), stop: starting fresh would overwrite the only copy.
+      try { localStorage.setItem(`${UNREADABLE}.${Date.now()}`, raw); } catch { throw new Error('could not set aside saved data that cannot be unlocked'); }
+      state = defaultState();
+      startedFresh = true;
+    }
+  }
+  loaded = true;
+  if (key) lockEverything(raw);
+  // The key was slow to come (or storage hiccuped): keep the app usable, and lock
+  // everything as soon as the key turns up.
+  else if (canSeal()) setTimeout(() => deviceKey().then(k => { if (k && !key) { key = k; lockEverything(null); } }), 3000);
+  return state;
+})();
+
+// Lock what was saved before the lock (or before the key turned up), recordings included.
+function lockEverything(raw) {
+  if (raw === null || !looksSealed(raw)) persist();
+  migrating = sealOldRecordings();
+}
+
+/** Did Hearth have to start fresh because saved data couldn't be opened? (Welcome says so, gently.) */
+export const wasStartedFresh = () => startedFresh;
+
+/** Is the family's data locked on this phone? */
+export const isLocked = () => !!key;
+
+// Writes are queued so the newest state always lands last. Only the latest
+// waiting copy is written: older ones are skipped, not stacked up.
+function persist() {
+  if (!loaded) return;
+  const text = JSON.stringify(state);
+  if (!key) { try { localStorage.setItem(KEY, text); } catch { /* ignore */ } return; }
+  waiting = text;
+  writing ||= (async () => {
+    while (waiting !== null) {
+      const next = waiting; waiting = null;
+      try { localStorage.setItem(KEY, await sealText(key, next, KEY)); } catch { /* storage full or blocked */ }
+    }
+    writing = null;
+  })();
+}
+/** Resolves when everything changed so far has been written. */
+export const saved = () => writing || Promise.resolve();
 
 // Saved data from an older version keeps working: new settings get their defaults,
 // and anything of the wrong shape is ignored rather than breaking the app.
@@ -59,7 +132,7 @@ function merge(base, saved) {
 
 export const getState = () => state;
 export function save() {
-  try { localStorage.setItem(KEY, JSON.stringify(state)); } catch { /* ignore */ }
+  persist();
   listeners.forEach(fn => fn(state));
 }
 export function update(fn) { fn(state); save(); }
@@ -86,16 +159,49 @@ function db() {
 }
 export async function saveRecording(storyId, page, blob) {
   try {
+    if (migrating) await migrating;
     const d = await db();
-    await new Promise((res, rej) => { const tx = d.transaction('pages', 'readwrite'); tx.objectStore('pages').put(blob, `${storyId}:${page}`); tx.oncomplete = res; tx.onerror = rej; });
+    const id = `${storyId}:${page}`;
+    const value = key ? await sealBlob(key, blob, `rec:${id}`) : blob;
+    await new Promise((res, rej) => { const tx = d.transaction('pages', 'readwrite'); tx.objectStore('pages').put(value, id); tx.oncomplete = res; tx.onerror = rej; });
     update(s => { storyRecord(storyId).recorded = true; });
   } catch { /* storage unavailable: recording simply isn't kept */ }
 }
 export async function getRecording(storyId, page) {
   try {
     const d = await db();
-    return await new Promise(res => { const r = d.transaction('pages').objectStore('pages').get(`${storyId}:${page}`); r.onsuccess = () => res(r.result || null); r.onerror = () => res(null); });
+    const id = `${storyId}:${page}`;
+    const value = await new Promise(res => { const r = d.transaction('pages').objectStore('pages').get(id); r.onsuccess = () => res(r.result || null); r.onerror = () => res(null); });
+    if (isSealedBlob(value) && !key) return null;
+    return await openBlob(key, value, `rec:${id}`);
   } catch { return null; }
+}
+
+// Recordings kept before the lock existed get locked too, one at a time.
+async function sealOldRecordings() {
+  try {
+    const d = await db();
+    const ids = await new Promise(res => {
+      const out = [];
+      const req = d.transaction('pages').objectStore('pages').openCursor();
+      req.onsuccess = () => { const c = req.result; if (!c) return res(out); if (c.value instanceof Blob) out.push(c.key); c.continue(); };
+      req.onerror = () => res(out);
+    });
+    for (const id of ids) {
+      const blob = await new Promise(res => { const r = d.transaction('pages').objectStore('pages').get(id); r.onsuccess = () => res(r.result); r.onerror = () => res(null); });
+      if (!(blob instanceof Blob)) continue;
+      const value = await sealBlob(key, blob, `rec:${id}`);
+      // Only replace it if it is still the old, unlocked recording: if the parent deleted
+      // or re-recorded this page in the meantime, leave their choice alone.
+      await new Promise(res => {
+        const tx = d.transaction('pages', 'readwrite');
+        const store = tx.objectStore('pages');
+        const r = store.get(id);
+        r.onsuccess = () => { if (r.result instanceof Blob) store.put(value, id); };
+        tx.oncomplete = tx.onerror = tx.onabort = res;
+      });
+    }
+  } catch { /* storage unavailable: try again next time */ }
 }
 async function clearRecordings() {
   try { const d = await db(); d.transaction('pages', 'readwrite').objectStore('pages').clear(); } catch { /* ignore */ }
@@ -143,7 +249,7 @@ export async function recordingsSummary() {
         const c = req.result;
         if (!c) return res({ stories: stories.size, bytes });
         stories.add(String(c.key).split(':')[0]);
-        bytes += c.value?.size || 0;
+        bytes += storedSize(c.value);
         c.continue();
       };
       req.onerror = () => res({ stories: 0, bytes: 0 });
